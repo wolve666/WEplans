@@ -408,7 +408,7 @@ function openPlan(pl) {
     }).join('')}
     ${pl.events.length ? `<div class="sec"><h3>Eventi <i>adatti</i> a voi</h3>${pl.start ? `<span class="muted" style="font-size:13px">entro ${pl.radius} km</span>` : ''}</div>${pl.events.map(e => ticket(e, `<button class="btn sm ghost tap" data-save="${e.id}">${ic('bell')} Ricordamelo</button>`)).join('')}` : ''}
     <div class="btns"><button class="btn ghost tap" id="psave">${ic('heart')} Salva</button><button class="btn wa tap" id="pwa">${ic('share')} Manda al gruppo</button></div>
-    <p class="muted" style="font-size:12px;text-align:center;margin-top:18px">${usingDemo() ? 'Eventi dimostrativi: collegati a internet per scaricare quelli reali.' : 'Eventi da calendari sportivi, Ticketmaster, Eventfrog, open data regionali e community. Scioperi dal MIT.'}</p>`;
+    <p class="muted" style="font-size:12px;text-align:center;margin-top:18px">${usingDemo() ? 'Eventi dimostrativi: collegati a internet per scaricare quelli reali.' : 'Eventi da calendari sportivi, Ticketmaster, Eventfrog e community. Scioperi dal MIT.'}</p>`;
   const { l } = layer('l-plan', html);
   bindCommon(l);
   $('#pshare', l).onclick = $('#pwa', l).onclick = () => share(planText(pl), 'Il nostro piano WEplans');
@@ -727,7 +727,7 @@ function openProfile() {
   $('#pdl', l).onclick = downloadApp;
   $('#pgeo', l).onclick = async () => { if (await locate(true)) { close(); openProfile(); } };
   $('#prad2', l).onclick = () => openRadius(() => { close(); openProfile(); });
-  $('#pinfo', l).onclick = () => dialog(`<h3>I dati di WEplans</h3><p><b>Luoghi</b>: selezione curata di posti reali in ${CITIES.length} città.</p><p><b>Scioperi</b>: feed ufficiale del Calendario Scioperi del MIT (Italia), aggiornato in tempo reale.</p><p><b>Eventi e folla</b>: calendari ufficiali di Serie A e Super League svizzera, concerti e spettacoli da Ticketmaster, feste ed eventi svizzeri da Eventfrog, open data regionali e le sagre segnalate dalla community (controllate prima di comparire). Si aggiornano da soli ogni mattina${state.eventsAt ? ` (ultimo aggiornamento: ${new Date(state.eventsAt).toLocaleDateString('it-IT')})` : ''}. La folla è stimata dalla capienza del luogo.</p><div class="btns"><button class="btn tap" data-back>Ho capito</button></div>`);
+  $('#pinfo', l).onclick = () => dialog(`<h3>I dati di WEplans</h3><p><b>Luoghi</b>: selezione curata di posti reali in ${CITIES.length} città.</p><p><b>Scioperi</b>: feed ufficiale del Calendario Scioperi del MIT (Italia), aggiornato in tempo reale.</p><p><b>Eventi e folla</b>: calendari ufficiali di Serie A e Super League svizzera, concerti e spettacoli da Ticketmaster, feste ed eventi svizzeri da Eventfrog e le sagre segnalate dalla community (controllate prima di comparire). Si aggiornano da soli ogni mattina${state.eventsAt ? ` (ultimo aggiornamento: ${new Date(state.eventsAt).toLocaleDateString('it-IT')})` : ''}. La folla è stimata dalla capienza del luogo.</p><div class="btns"><button class="btn tap" data-back>Ho capito</button></div>`);
   $$('[data-pl]', l).forEach(b => b.onclick = () => { const p = state.plans[+b.dataset.pl]; state.draft = { ...p.req }; if (state.draft.from < D.today()) Object.assign(state.draft, { from: wkFrom, to: wkTo, when: 'wk' }); saveDraft(); close(); openWizard(3); });
 }
 

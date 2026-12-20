@@ -18,7 +18,6 @@
 - **Concerti, spettacoli, sport** in Italia e Svizzera: Ticketmaster Discovery API, attiva quando c'è il secret `TM_API_KEY` (chiave gratuita su developer.ticketmaster.com)
 - **Eventfrog** (Svizzera: feste di paese, jazz, mostre): attivo con il secret `EVENTFROG_API_KEY`
 - **Community**: chi usa l'app segnala sagre ed eventi con il modulo *Segnala un evento* (issue GitHub). Diventano pubblici quando metti l'etichetta **approvato** all'issue; il luogo viene geolocalizzato con OpenStreetMap.
-- **Open data regionali**: Regione Umbria (eventi e manifestazioni)
 - **`data/curated.json`**: eventi aggiunti a mano (fiere, maratone, cortei annunciati)
 
 La folla è stimata dalla capienza del luogo. Se l'app non ha mai scaricato gli eventi, mostra quelli DEMO con il bollino.

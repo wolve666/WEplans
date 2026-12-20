@@ -312,7 +312,8 @@ async function curated() {
 }
 
 const all = [], report = {};
-const sources = { serieA, swissLeague, ticketmaster, eventfrog, community, umbria, curated };
+// umbria(): pronto ma il server della Regione rifiuta le connessioni da GitHub (dic 2026), quindi è spento
+const sources = { serieA, swissLeague, ticketmaster, eventfrog, community, curated };
 for (const [name, fn] of Object.entries(sources)) {
   try { const r = await fn(); all.push(...r); report[name] = r.length; }
   catch (e) { report[name] = 'errore: ' + e.message; }
