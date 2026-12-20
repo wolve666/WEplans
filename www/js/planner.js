@@ -48,16 +48,24 @@ function km(a, b, c, d) {
   return 2 * r * Math.asin(Math.sqrt(h));
 }
 
-/** Eventi del catalogo con la data calcolata (i demo sono relativi a oggi). */
+/* Eventi REALI scaricati da data/events.json; se mancano si usano i DEMO del catalogo. */
+let LIVE_EVENTS = null;
+function setLiveEvents(list) { LIVE_EVENTS = Array.isArray(list) && list.length ? list : null; }
+const usingDemo = () => !LIVE_EVENTS;
 function allEvents() {
+  if (LIVE_EVENTS) return LIVE_EVENTS;
   const t = D.today();
-  return DEMO_EVENTS.map(e => ({ ...e, date: e.date || D.add(t, e.dayOffset || 0), demo: !e.date }));
+  return DEMO_EVENTS.map(e => ({ ...e, date: e.date || D.add(t, e.dayOffset || 0), demo: true }));
 }
+/** Orario leggibile: alcune fonti non lo danno ancora (es. partite non ancora programmate). */
+const hasHour = e => e.hour != null && e.hour !== '';
+const hr = e => hasHour(e) ? `ore ${e.hour}` : 'orario da definire';
+const cityName = e => (e.city && city(e.city) ? city(e.city).name : e.cityName) || '';
 
 /** "Dove c'è casino": eventi con grande afflusso. */
 function hotspots(cityId, from, to = from) {
   return allEvents().filter(e => e.city === cityId && e.date >= from && e.date <= to && (e.crowd >= 4 || e.people >= 10000))
-    .sort((a, b) => (a.date + a.hour).localeCompare(b.date + b.hour));
+    .sort((a, b) => (a.date + String(a.hour ?? 99).padStart(2, '0')).localeCompare(b.date + String(b.hour ?? 99).padStart(2, '0')));
 }
 
 /** Evento affollato più vicino a un luogo in quella data (entro 1,5 volte il raggio coinvolto). */
@@ -84,7 +92,7 @@ function nearestCity(lat, lng) {
 /** La posizione GPS trasformata in un "punto di partenza" (con la città del catalogo più vicina). */
 function geoPoint(g) {
   const n = nearestCity(g.lat, g.lng);
-  return { id: 'geo', name: 'La tua posizione', lat: g.lat, lng: g.lng, region: n.c.region, near: n.c, nearKm: n.km };
+  return { id: 'geo', name: 'La tua posizione', lat: g.lat, lng: g.lng, region: n.c.region, country: n.c.country, near: n.c, nearKm: n.km };
 }
 const resolveStart = (id, geo) => id === 'geo' ? (geo ? geoPoint(geo) : null) : city(id);
 
@@ -92,7 +100,7 @@ const resolveStart = (id, geo) => id === 'geo' ? (geo ? geoPoint(geo) : null) : 
 function eventsNear(lat, lng, radius, from, to = from) {
   return allEvents().filter(e => e.date >= from && e.date <= to)
     .map(e => ({ ...e, km: km(lat, lng, e.lat, e.lng) })).filter(e => e.km <= radius)
-    .sort((a, b) => (a.date + String(a.hour).padStart(2, '0')).localeCompare(b.date + String(b.hour).padStart(2, '0')) || a.km - b.km);
+    .sort((a, b) => (a.date + String(a.hour ?? 99).padStart(2, '0')).localeCompare(b.date + String(b.hour ?? 99).padStart(2, '0')) || a.km - b.km);
 }
 const isHot = e => e.crowd >= 4 || e.people >= 10000;
 const hotspotsNear = (lat, lng, radius, from, to = from) => eventsNear(lat, lng, radius, from, to).filter(isHot);
@@ -141,7 +149,7 @@ function buildPlan(req, strikes = [], geo = null) {
         if (used.has(p.id) || !(p.slot === 'tutto' || p.slot === sl.id)) continue;
         const nh = nearHot(p, date, hot);
         // se c'è un evento la sera, il "casino" pesa soprattutto da metà pomeriggio in poi
-        const hits = nh && !(sl.id === 'mattina' && nh.ev.hour >= 15);
+        const hits = nh && !(sl.id === 'mattina' && (hasHour(nh.ev) ? nh.ev.hour : 15) >= 15);
         let s = score(p, req);
         if (hits && req.avoid) { if (req.mood === 'quiet') continue; s -= 8; }
         if (p.cat === lastCat) s -= 3; // armonia: niente due tappe uguali di fila
@@ -158,14 +166,16 @@ function buildPlan(req, strikes = [], geo = null) {
     : allEvents().filter(e => e.city === C.id && e.date >= req.from && e.date <= to);
   const events = base
     .filter(e => mood === 'lively' || (mood === 'quiet' ? e.crowd <= 2 : e.crowd <= 4))
-    .sort((a, b) => (a.date + a.hour).localeCompare(b.date + b.hour));
+    .sort((a, b) => (a.date + String(a.hour ?? 99).padStart(2, '0')).localeCompare(b.date + String(b.hour ?? 99).padStart(2, '0')));
 
   return { req, city: C, from: A, start, radius, meet, days, events, hot, strikes: strikesFor(strikes, req.from, to, [A, B, C]), demo: true };
 }
 
 /** Scioperi che toccano le date (dal giorno prima, per chi parte presto) nelle regioni coinvolte. */
 function strikesFor(list, from, to, cities) {
-  const regions = cities.filter(Boolean).map(c => c.region.toLowerCase());
+  const it = cities.filter(Boolean).filter(c => (c.country || (c.near && c.near.country) || 'IT') === 'IT');
+  if (!it.length) return []; // il calendario MIT riguarda solo l'Italia
+  const regions = it.map(c => c.region.toLowerCase());
   return list.filter(s => s.end >= D.add(from, -1) && s.start <= to)
     .filter(s => /nazionale/i.test(s.relevance) || /italia/i.test(s.region) || regions.some(r => s.region.toLowerCase().includes(r)))
     .map(s => ({ ...s, tip: s.end >= from

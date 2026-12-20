@@ -2,7 +2,7 @@
 
 **Il weekend, senza il caos.** App Android per organizzare i programmi del weekend (e non solo), pensata per relazioni a distanza e gruppi di amici.
 
-## Cosa fa (v0.2.0)
+## Cosa fa (v0.3.0)
 - **Pianifica stile Airbnb**: Chi, Dove, Quando, Che mood. Per le coppie a distanza e gli amici sparsi trova la città d'incontro più equa.
 - **Piano armonioso**: un'agenda per giorno (mattina, pomeriggio, sera) senza due tappe uguali di fila, con budget e interessi.
 - **Intorno a te**: la posizione GPS è il punto di partenza; eventi, zone calde e posti tranquilli entro un raggio di 50 km, estendibile da 5 a 500 km.
@@ -11,7 +11,14 @@
 - **Seguiti e richiami**: segui artisti, locali, profili; salva la locandina vista su Instagram, ricevi il promemoria e giralo al gruppo, anche a chi Instagram non ce l'ha.
 - **Free / Premium**: 5 ricerche gratuite al mese; piani Singolo, Coppia, Gruppo, Famiglia (prezzi indicativi, pagamenti in arrivo).
 
-> In questa anteprima gli **eventi** sono dimostrativi (date relative a oggi). Luoghi e scioperi sono reali.
+## Eventi reali
+`tools/collect-events.mjs` gira ogni mattina (workflow *Aggiorna eventi*) e scrive `data/events.json`, che l'app scarica da sola:
+- **Serie A**: calendario open data openfootball (gratis)
+- **Super League svizzera**: calendario pubblico ESPN (gratis)
+- **Concerti, spettacoli, sport** in Italia e Svizzera: Ticketmaster Discovery API, attiva quando c'è il secret `TM_API_KEY` (chiave gratuita su developer.ticketmaster.com)
+- **`data/curated.json`**: eventi aggiunti a mano (fiere, maratone, cortei annunciati)
+
+La folla è stimata dalla capienza del luogo. Se l'app non ha mai scaricato gli eventi, mostra quelli DEMO con il bollino.
 
 ## Struttura
 - `www/`: l'app (HTML, CSS, JS). `js/planner.js` è il motore dei piani, `js/data.js` il catalogo, `js/version.js` la versione.

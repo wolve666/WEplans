@@ -53,6 +53,7 @@ const state = {
   tier: store.get('tier', 'free'),
   geo: store.get('geo', null),      // { lat, lng, at }
   radius: store.get('radius', 50),  // km, estendibile
+  eventsAt: null,
 };
 if (state.radar.city === 'near' && !state.geo) state.radar.city = 'roma';
 // le date salvate nella bozza non devono restare nel passato
@@ -137,15 +138,15 @@ function placeCard(p, extra = '', cls = '') {
 }
 function hotCard(h) {
   return `<button class="hot tap" data-hot="${h.id}">
-    <div class="pulse"></div><small>${fmtDay(h.date)} · ore ${h.hour}</small>
+    <div class="pulse"></div><small>${fmtDay(h.date)} · ${hr(h)}</small>
     <h4>${esc(h.venue)}</h4><p>${esc(h.title)}${h.artist ? ' · ' + esc(h.artist) : ''}</p>
-    <p style="margin-top:6px;font-weight:700">${people(h.people)} · evita ~${h.radius} km intorno</p>${h.km != null ? `<p style="margin-top:2px;opacity:.85">📍 a ${kmTxt(h.km)} da te · ${esc(city(h.city).name)}</p>` : ''}
+    <p style="margin-top:6px;font-weight:700">${people(h.people)} · evita ~${h.radius} km intorno</p>${h.km != null ? `<p style="margin-top:2px;opacity:.85">📍 a ${kmTxt(h.km)} da te · ${esc(cityName(h))}</p>` : ''}
     <div class="meter">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= h.crowd ? 'f' : ''}"></i>`).join('')}</div></button>`;
 }
 function ticket(e, actions = '') {
   const d = D.parse(e.date);
   return `<div class="ticket ${e.crowd >= 4 ? 'loud' : ''}"><div class="stub"><span>${GG[d.getDay()]}</span><b>${d.getDate()}</b><span>${MESI[d.getMonth()]}</span></div>
-    <div class="body"><h4>${esc(e.title)}</h4><p>${esc(e.venue || '')}${e.hour != null && e.hour !== '' ? ' · ore ' + esc(e.hour) : ''}${e.city ? ' · ' + esc((city(e.city) || {}).name || e.city) : ''}</p>
+    <div class="body"><h4>${esc(e.title)}</h4><p>${esc(e.venue || '')}${hasHour(e) ? ' · ore ' + esc(e.hour) : ''}${cityName(e) ? ' · ' + esc(cityName(e)) : ''}</p>
     <div class="meta" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${e.crowd ? `<span class="chip ${e.crowd >= 4 ? 'coral' : 'sage'}">${crowdTxt(e.crowd)}</span>` : ''}${e.km != null ? `<span class="chip teal">📍 ${kmTxt(e.km)}</span>` : ''}${e.demo ? '<span class="chip demo">DEMO</span>' : ''}</div>
     ${actions ? `<div class="acts">${actions}</div>` : ''}</div></div>`;
 }
@@ -378,7 +379,7 @@ async function runPlan() {
 function planText(pl) {
   const lines = [`☀ WEplans · ${pl.city.name}`, pl.meet ? `Punto d'incontro: ${pl.city.name}` : ''];
   pl.days.forEach(d => { lines.push('', `📅 ${fmtDay(d.date)}`); d.items.forEach(it => lines.push(`${SLOTS.find(s => s.id === it.slot).e} ${it.p.name} (${it.p.zone})`)); });
-  if (pl.hot.length) lines.push('', '🚧 Da evitare: ' + pl.hot.map(h => `${h.venue} (${fmtDay(h.date)}, ore ${h.hour})`).join('; '));
+  if (pl.hot.length) lines.push('', '🚧 Da evitare: ' + pl.hot.map(h => `${h.venue} (${fmtDay(h.date)}, ${hr(h)})`).join('; '));
   if (pl.strikes.length) lines.push('', '🚆 Scioperi: ' + pl.strikes.map(s => `${s.sector} ${fmtDay(s.start)}`).join('; '));
   return lines.filter(x => x !== '').join('\n').replace(/\n📅/g, '\n\n📅');
 }
@@ -386,12 +387,12 @@ function openPlan(pl) {
   const r = pl.req, who = WHO.find(w => w.id === r.who), m = MOODS.find(x => x.id === r.mood);
   const html = `
     <div class="head">${backBtn()}<div class="grow"><small>Il vostro piano</small><h2>${esc(pl.city.name)}</h2></div><button class="round tap" id="pshare" aria-label="Condividi">${ic('share')}</button></div>
-    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:-6px"><span class="chip teal">${who.e} ${who.l}</span><span class="chip sun">${m.e} ${m.l}</span><span class="chip">${r.from === r.to ? fmtDay(r.from) : fmtDay(r.from) + ' → ' + fmtDay(r.to)}</span><span class="chip demo">EVENTI DEMO</span></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:-6px"><span class="chip teal">${who.e} ${who.l}</span><span class="chip sun">${m.e} ${m.l}</span><span class="chip">${r.from === r.to ? fmtDay(r.from) : fmtDay(r.from) + ' → ' + fmtDay(r.to)}</span>${usingDemo() ? '<span class="chip demo">EVENTI DEMO</span>' : ''}</div>
     ${pl.meet ? `<div class="banner teal" style="margin-top:16px"><div class="bi">${ic('pin')}</div><div><b>Vi vedete a ${esc(pl.city.name)}</b><p>È il punto più equo: circa ${pl.meet.da} km da ${esc(pl.meet.a.name)} e ${pl.meet.db} km da ${esc(pl.meet.b.name)}.</p></div></div>` : ''}
     ${pl.start ? `<div class="banner teal" style="margin-top:16px"><div class="bi">${ic('pin')}</div><div><b>Parti dalla tua posizione</b><p>Il programma è a ${esc(pl.city.name)} (a circa ${pl.start.km} km da te). Gli eventi sono quelli entro ${pl.radius} km. <a href="#" id="prad">Cambia raggio</a></p></div></div>` : ''}
     ${pl.strikes.map(s => `<div class="banner" style="margin-top:12px"><div class="bi">${ic('train')}</div><div><b>Sciopero ${esc(s.sector.toLowerCase())} · ${s.start === s.end ? fmtDay(s.start) : fmtDay(s.start) + ' → ' + fmtDay(s.end)}</b><p>${esc(s.mode)}${s.mode ? ' · ' : ''}${esc(s.relevance)}. ${esc(s.tip)}</p></div></div>`).join('')}
     ${state.strikes == null ? `<div class="banner sun" style="margin-top:12px"><div class="bi">${ic('info')}</div><div><b>Scioperi non ancora verificati</b><p>Apri la scheda Scioperi con la connessione attiva per incrociarli con le tue date.</p></div></div>` : ''}
-    ${pl.hot.length ? `<div class="banner" style="margin-top:12px;background:var(--card)"><div class="bi">${ic('alert')}</div><div><b>Dove c'è casino in quei giorni</b><p>${pl.hot.map(h => `<b style="display:inline;font-size:13.5px">${esc(h.venue)}</b> ${fmtDay(h.date)} ore ${h.hour} (${people(h.people)})`).join('<br>')}</p>
+    ${pl.hot.length ? `<div class="banner" style="margin-top:12px;background:var(--card)"><div class="bi">${ic('alert')}</div><div><b>Dove c'è casino in quei giorni</b><p>${pl.hot.map(h => `<b style="display:inline;font-size:13.5px">${esc(h.venue)}</b> ${fmtDay(h.date)} ${hr(h)} (${people(h.people)})`).join('<br>')}</p>
       <p style="margin-top:6px">${r.avoid ? 'Il piano vi tiene alla larga da queste zone quando si riempiono.' : 'Hai scelto di non evitarle: occhio a traffico e mezzi pieni.'}</p></div></div>` : `<div class="banner sage" style="margin-top:12px"><div class="bi">${ic('check')}</div><div><b>Nessuna folla in vista</b><p>Niente grandi eventi in zona in quei giorni.</p></div></div>`}
     ${pl.days.map(day => {
       const d = D.parse(day.date);
@@ -399,7 +400,7 @@ function openPlan(pl) {
         <div class="top"><div class="dnum">${d.getDate()}</div><div class="dtxt grow"><b>${GG_L[d.getDay()]}</b><span>${MESI_L[d.getMonth()]} · ${day.items.length} tappe${day.hot.length ? ' · ⚠ ' + day.hot.length + ' evento affollato' : ''}</span></div></div>
         ${day.items.length ? day.items.map(it => {
           const sl = SLOTS.find(s => s.id === it.slot);
-          const st = it.hot ? `<div class="sticker">${ic('alert', 'ic')} A ${it.hot.km.toFixed(1)} km da ${esc(it.hot.ev.venue)} (ore ${it.hot.ev.hour})</div>`
+          const st = it.hot ? `<div class="sticker">${ic('alert', 'ic')} A ${it.hot.km.toFixed(1)} km da ${esc(it.hot.ev.venue)} (${hr(it.hot.ev)})</div>`
             : (day.hot.length ? `<div class="sticker ok">${ic('check', 'ic')} Lontano dalla folla</div>` : '');
           return `<div class="slot"><div class="tl"><div class="s">${sl.e}</div><div class="ln"></div></div><div class="grow"><div class="lbl">${sl.l}</div>${placeCard(it.p, st).replace('data-place=', `data-date="${day.date}" data-place=`)}</div></div>`;
         }).join('') : `<div class="empty"><div class="big">🧭</div><b>Giornata libera</b>Con questi filtri non troviamo tappe: prova un budget più alto o più interessi.</div>`}
@@ -407,7 +408,7 @@ function openPlan(pl) {
     }).join('')}
     ${pl.events.length ? `<div class="sec"><h3>Eventi <i>adatti</i> a voi</h3>${pl.start ? `<span class="muted" style="font-size:13px">entro ${pl.radius} km</span>` : ''}</div>${pl.events.map(e => ticket(e, `<button class="btn sm ghost tap" data-save="${e.id}">${ic('bell')} Ricordamelo</button>`)).join('')}` : ''}
     <div class="btns"><button class="btn ghost tap" id="psave">${ic('heart')} Salva</button><button class="btn wa tap" id="pwa">${ic('share')} Manda al gruppo</button></div>
-    <p class="muted" style="font-size:12px;text-align:center;margin-top:18px">Gli eventi mostrati in questa versione sono dati dimostrativi. Luoghi e scioperi sono reali.</p>`;
+    <p class="muted" style="font-size:12px;text-align:center;margin-top:18px">${usingDemo() ? 'Eventi dimostrativi: collegati a internet per scaricare quelli reali.' : 'Eventi da Serie A, Super League, Ticketmaster e segnalazioni WEplans. Scioperi dal MIT.'}</p>`;
   const { l } = layer('l-plan', html);
   bindCommon(l);
   $('#pshare', l).onclick = $('#pwa', l).onclick = () => share(planText(pl), 'Il nostro piano WEplans');
@@ -425,7 +426,7 @@ function openPlace(p, date) {
   sheet(`<div class="head" style="margin-top:0">${backBtn()}<div class="grow"><small>${c.e} ${c.l} · ${esc(p.zone)}</small><h2 style="font-size:25px">${esc(p.name)}</h2></div></div>
     <p class="quote" style="font-size:16px">${esc(p.desc)}</p>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:14px"><span class="chip">${euro(p.price)}</span><span class="chip">Folla abituale ${calm(p.mood, p.mood >= 4)}</span><span class="chip teal">Ideale: ${p.slot === 'tutto' ? 'tutto il giorno' : p.slot}</span>${p.tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div>
-    ${nh ? `<div class="banner" style="margin-top:14px"><div class="bi">${ic('alert')}</div><div><b>${fmtDay(d)}: zona calda</b><p>A ${nh.km.toFixed(1)} km c'è «${esc(nh.ev.title)}» alle ${nh.ev.hour} (${people(nh.ev.people)}). Meglio andarci di mattina.</p></div></div>`
+    ${nh ? `<div class="banner" style="margin-top:14px"><div class="bi">${ic('alert')}</div><div><b>${fmtDay(d)}: zona calda</b><p>A ${nh.km.toFixed(1)} km c'è «${esc(nh.ev.title)}» (${hr(nh.ev)}, ${people(nh.ev.people)}). Meglio andarci di mattina.</p></div></div>`
       : `<div class="banner sage" style="margin-top:14px"><div class="bi">${ic('check')}</div><div><b>${fmtDay(d)}: zona tranquilla</b><p>Nessun grande evento nei dintorni.</p></div></div>`}
     <div class="btns"><button class="btn tap" id="pmap">${ic('map')} Portami lì</button><button class="btn ghost tap" id="psh">${ic('share')} Proponi</button></div>`);
   $('#pmap').onclick = () => openExternal(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`);
@@ -435,13 +436,15 @@ function openEvent(e) {
   if (!e) return;
   const quiet = PLACES.filter(p => p.city === e.city && p.mood <= 2)
     .map(p => ({ p, km: km(p.lat, p.lng, e.lat, e.lng) })).filter(x => x.km > e.radius * 1.5).sort((a, b) => b.km - a.km).slice(0, 3);
-  sheet(`<div class="head" style="margin-top:0">${backBtn()}<div class="grow"><small>${fmtDay(e.date)} · ore ${e.hour}</small><h2 style="font-size:25px">${esc(e.title)}</h2></div></div>
+  sheet(`<div class="head" style="margin-top:0">${backBtn()}<div class="grow"><small>${fmtDay(e.date)} · ${hr(e)}</small><h2 style="font-size:25px">${esc(e.title)}</h2></div></div>
     <div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip coral">${people(e.people)}</span><span class="chip">${esc(e.venue)}, ${esc(e.zone)}</span>${e.demo ? '<span class="chip demo">DEMO</span>' : ''}</div>
     <div class="banner" style="margin-top:14px"><div class="bi">${ic('alert')}</div><div><b>Zona da evitare</b><p>Circa ${e.radius} km intorno a ${esc(e.venue)}, da un paio d'ore prima dell'inizio fino a tarda sera: traffico, mezzi pieni, locali presi d'assalto.</p></div></div>
     ${quiet.length ? `<div class="sec" style="margin-top:20px"><h3>Se cerchi <i>calma</i>, vai qui</h3></div>${quiet.map(x => placeCard(x.p, `<div class="sticker ok">${ic('check', 'ic')} a ${x.km.toFixed(1)} km dal caos</div>`)).join('<div style="height:10px"></div>')}` : ''}
-    <div class="btns"><button class="btn ghost tap" id="esave">${ic('bell')} Ci vado: ricordamelo</button></div>`);
+    <div class="btns">${e.link ? `<button class="btn tap" id="elink">${ic('ticket')} ${e.source === 'Ticketmaster' ? 'Biglietti' : 'Dettagli'}</button>` : ''}<button class="btn ghost tap" id="esave">${ic('bell')} Ricordamelo</button></div>
+    ${e.source ? `<p class="muted" style="font-size:12px;margin-top:12px">Fonte: ${esc(e.source)}${e.people ? ' · folla stimata dalla capienza' : ''}</p>` : ''}`);
   bindCommon($('#sheet .box'));
   $('#esave').onclick = () => saveEvent(e);
+  const el = $('#elink'); if (el) el.onclick = () => openExternal(e.link);
 }
 
 /* ---------- Radar ---------- */
@@ -466,7 +469,7 @@ function renderRadar() {
   $$('[data-radius]', s).forEach(b => b.onclick = () => openRadius());
   $('#rbody', s).innerHTML = `
     <div class="days">${days.map(dd => { const d = D.parse(dd); return `<button class="day tap ${dd === R.date ? 'on' : ''}" data-rd="${dd}"><small>${dd === D.today() ? 'oggi' : GG[d.getDay()]}</small><b>${d.getDate()}</b><span class="hd ${hotAll.some(h => h.date === dd) ? 'y' : ''}"></span></button>`; }).join('')}</div>
-    <div class="legend"><span><i style="background:var(--coral)"></i>Zona calda</span><span><i style="background:var(--sage)"></i>Rifugio tranquillo</span><span class="chip demo" style="margin-left:auto">EVENTI DEMO</span></div>
+    <div class="legend"><span><i style="background:var(--coral)"></i>Zona calda</span><span><i style="background:var(--sage)"></i>Rifugio tranquillo</span>${usingDemo() ? '<span class="chip demo" style="margin-left:auto">EVENTI DEMO</span>' : `<span class="chip teal" style="margin-left:auto">EVENTI REALI</span>`}</div>
     <div class="sec"><h3>${hot.length ? `Da <i>evitare</i> · ${fmtDay(R.date)}` : `${fmtDay(R.date)}: tutto <i>calmo</i>`}</h3></div>
     ${hot.length ? `<div class="hscroll">${hot.map(hotCard).join('')}</div>` : `<div class="banner sage"><div class="bi">${ic('check')}</div><div><b>Nessun grande evento ${AR.near ? esc(AR.name) : 'a ' + esc(c.name)}</b><p>Giornata ideale per girare la città senza calca.</p></div></div>`}
     <div class="sec"><h3>Rifugi <i>tranquilli</i></h3></div>
@@ -483,7 +486,7 @@ function renderRadar() {
   hot.forEach(h => {
     L.circle([h.lat, h.lng], { radius: h.radius * 1000, color: '#e2553d', weight: 1.5, fillColor: '#e2553d', fillOpacity: .18 }).addTo(mapLayer);
     L.marker([h.lat, h.lng], { icon: L.divIcon({ className: '', html: '<div class="hot-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) })
-      .bindPopup(`<b>${esc(h.venue)}</b><br>${esc(h.title)} · ore ${h.hour}<br>${people(h.people)}`).addTo(mapLayer);
+      .bindPopup(`<b>${esc(h.venue)}</b><br>${esc(h.title)} · ${hr(h)}<br>${people(h.people)}`).addTo(mapLayer);
     pts.push([h.lat, h.lng]);
   });
   quiet.forEach(x => {
@@ -605,7 +608,7 @@ function renderFollow() {
 function tellFriends(e) {
   if (!e) return;
   const c = city(e.city);
-  share(`Ehi! ${fmtDay(e.date)}${e.hour !== '' && e.hour != null ? ' alle ' + e.hour : ''} c'è «${e.title}»${e.venue ? ' a ' + e.venue : ''}${c ? ', ' + c.name : ''}. Vieni? 🎶${e.link ? '\n' + e.link : ''}\n\n(organizzato con WEplans)`, e.title);
+  share(`Ehi! ${fmtDay(e.date)}${hasHour(e) ? ' alle ' + e.hour : ''} c'è «${e.title}»${e.venue ? ' a ' + e.venue : ''}${c ? ', ' + c.name : ''}. Vieni? 🎶${e.link ? '\n' + e.link : ''}\n\n(organizzato con WEplans)`, e.title);
 }
 function addEventSheet() {
   const t = D.today();
@@ -644,7 +647,7 @@ async function scheduleReminder(e) {
     if (p.display !== 'granted') return false;
     const when = D.parse(D.add(e.date, -1)); when.setHours(18, 0, 0, 0);
     const at = when > new Date() ? when : new Date(Date.now() + 60 * 1000);
-    await N.schedule({ notifications: [{ id: e.nid, title: `Domani: ${e.title}`, body: `${e.venue ? e.venue + ' · ' : ''}${e.hour ? 'ore ' + e.hour : ''} — giralo al gruppo da WEplans`, schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_weplans', iconColor: '#0E5A58' }] });
+    await N.schedule({ notifications: [{ id: e.nid, title: `Domani: ${e.title}`, body: `${e.venue ? e.venue + ' · ' : ''}${hasHour(e) ? 'ore ' + e.hour : ''} — giralo al gruppo da WEplans`, schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_weplans', iconColor: '#0E5A58' }] });
     return true;
   } catch (err) { return false; }
 }
@@ -701,7 +704,7 @@ function openProfile() {
   $('#pdl', l).onclick = downloadApp;
   $('#pgeo', l).onclick = async () => { if (await locate(true)) { close(); openProfile(); } };
   $('#prad2', l).onclick = () => openRadius(() => { close(); openProfile(); });
-  $('#pinfo', l).onclick = () => dialog(`<h3>I dati di WEplans</h3><p><b>Luoghi</b>: selezione curata di posti reali in ${CITIES.length} città.</p><p><b>Scioperi</b>: feed ufficiale del Calendario Scioperi del MIT, aggiornato in tempo reale.</p><p><b>Eventi e folla</b>: in questa anteprima sono <b>dimostrativi</b>, per far vedere il radar. Il collegamento alle fonti reali (biglietterie, comuni, profili seguiti) è il prossimo passo.</p><div class="btns"><button class="btn tap" data-back>Ho capito</button></div>`);
+  $('#pinfo', l).onclick = () => dialog(`<h3>I dati di WEplans</h3><p><b>Luoghi</b>: selezione curata di posti reali in ${CITIES.length} città.</p><p><b>Scioperi</b>: feed ufficiale del Calendario Scioperi del MIT (Italia), aggiornato in tempo reale.</p><p><b>Eventi e folla</b>: calendari ufficiali di Serie A e Super League svizzera, concerti e spettacoli da Ticketmaster in Italia e Svizzera, più gli eventi segnalati da WEplans. Si aggiornano da soli ogni mattina${state.eventsAt ? ` (ultimo aggiornamento: ${new Date(state.eventsAt).toLocaleDateString('it-IT')})` : ''}. La folla è stimata dalla capienza del luogo.</p><div class="btns"><button class="btn tap" data-back>Ho capito</button></div>`);
   $$('[data-pl]', l).forEach(b => b.onclick = () => { const p = state.plans[+b.dataset.pl]; state.draft = { ...p.req }; if (state.draft.from < D.today()) Object.assign(state.draft, { from: wkFrom, to: wkTo, when: 'wk' }); saveDraft(); close(); openWizard(3); });
 }
 
@@ -748,6 +751,28 @@ async function downloadApp() {
   catch (e) { openExternal('https://github.com/wolve666/WEplans/releases/latest'); }
 }
 
+/* ---------- Eventi reali (data/events.json, aggiornato ogni giorno da GitHub) ---------- */
+const EVENTS_URL = 'https://raw.githubusercontent.com/wolve666/WEplans/main/data/events.json';
+function applyEvents(j) {
+  const t = D.today();
+  const list = (j && j.events || []).filter(e => e.date >= t);
+  setLiveEvents(list); state.eventsAt = j && j.updated;
+}
+async function loadEvents() {
+  try {
+    const url = EVENTS_URL + '?t=' + Math.floor(Date.now() / 600000);
+    let j;
+    if (isNative && Plugins.CapacitorHttp) {
+      const r = await Plugins.CapacitorHttp.get({ url, responseType: 'json' });
+      if (r.status >= 400) throw new Error(r.status);
+      j = typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+    } else { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); j = await r.json(); }
+    if (!j || !Array.isArray(j.events)) throw new Error('formato');
+    store.set('events', j); applyEvents(j); rerender();
+  } catch (e) { /* resta la copia salvata o i DEMO */ }
+}
+applyEvents(store.get('events', null));
+
 /* ---------- Avvio ---------- */
 renderNav();
 showTab('home');
@@ -755,4 +780,5 @@ setTimeout(() => $('#splash').classList.add('hide'), 1300);
 setTimeout(() => checkUpdate(false), 2500);
 if (isNative && Plugins.ApkUpdater && Plugins.ApkUpdater.cleanup) Plugins.ApkUpdater.cleanup().catch(() => {});
 if (state.geo && Date.now() - state.geo.at > 30 * 60 * 1000) locate(false).then(g => g && rerender());
+loadEvents();
 loadStrikes().then(() => { if (state.tab === 'home') renderHome(); if (state.tab === 'strikes') renderStrikes(); });

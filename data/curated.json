@@ -1,0 +1,4 @@
+{
+  "_come_si_usa": "Aggiungi qui eventi veri che le fonti automatiche non vedono (fiere, maratone, cortei annunciati, sagre). Campi: title, venue, zone, lat, lng, date (AAAA-MM-GG), hour (0-23 o null), people (persone attese), cat (musica, sport, cultura, mercati), link. Gli eventi passati vengono ignorati da soli.",
+  "events": []
+}
