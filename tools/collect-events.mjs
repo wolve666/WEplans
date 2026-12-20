@@ -8,7 +8,7 @@
 //  4. data/curated.json: eventi inseriti a mano (fiere, maratone, cortei annunciati...)
 import { readFile, writeFile } from 'node:fs/promises';
 
-const DAYS_AHEAD = 60;
+const DAYS_AHEAD = 75;
 const today = new Date();
 const iso = d => d.toISOString().slice(0, 10);
 const from = iso(today);
@@ -117,6 +117,8 @@ async function espnScoreboard(league) {
 }
 async function swissLeague() {
   const j = { events: await espnScoreboard('sui.1') };
+  diag.swissLeagueRaw = j.events.length;
+  if (j.events[0]) diag.swissSample = `${j.events[0].date} ${j.events[0].name}`;
   const out = [];
   for (const e of j.events || []) {
     const c = (e.competitions || [])[0] || {};
@@ -179,7 +181,7 @@ async function curated() {
 }
 
 const sources = { serieA, swissLeague, ticketmaster, curated };
-const all = [], report = {};
+const all = [], report = {}, diag = {};
 for (const [name, fn] of Object.entries(sources)) {
   try { const r = await fn(); all.push(...r); report[name] = r.length; }
   catch (e) { report[name] = 'errore: ' + e.message; }
@@ -189,5 +191,5 @@ const seen = new Set();
 const events = all.filter(e => e.date && Number.isFinite(e.lat) && Number.isFinite(e.lng))
   .filter(e => { const k = `${e.date}|${e.venue}|${e.title}`.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
   .sort((a, b) => a.date.localeCompare(b.date) || (a.hour ?? 99) - (b.hour ?? 99));
-await writeFile(new URL('../data/events.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), from, to, sources: report, events }, null, 1) + '\n');
+await writeFile(new URL('../data/events.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), from, to, sources: report, diag, events }, null, 1) + '\n');
 console.log('Eventi scritti:', events.length, report);
