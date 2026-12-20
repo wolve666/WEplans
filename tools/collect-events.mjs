@@ -86,6 +86,7 @@ const CH_STADIUMS = [
   [/winterthur/i, 'Schützenwiese', 'Winterthur', 'Winterthur', 47.5076, 8.7185, 8500],
   [/thun/i, 'Stockhorn Arena', 'Thun', 'Thun', 46.7413, 7.6283, 10000],
   [/aarau/i, 'Brügglifeld', 'Aarau', 'Aarau', 47.3962, 8.0570, 8000],
+  [/vaduz/i, 'Rheinpark Stadion', 'Vaduz', 'Vaduz', 47.1405, 9.5108, 7500],
   [/yverdon/i, 'Stade Municipal', 'Yverdon', 'Yverdon', 46.7730, 6.6390, 6000],
 ];
 // ora locale svizzera (stesso fuso dell'Italia) da una data ISO in UTC
