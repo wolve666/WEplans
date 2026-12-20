@@ -22,7 +22,7 @@ const D = {
 const CAT = {
   natura: { e: '🌳', l: 'Natura' }, cultura: { e: '🏛️', l: 'Cultura' }, cibo: { e: '🍝', l: 'Cibo' },
   relax: { e: '☕', l: 'Relax' }, serate: { e: '🌙', l: 'Serate' }, musica: { e: '🎵', l: 'Musica' },
-  sport: { e: '⚽', l: 'Sport' }, mercati: { e: '🧺', l: 'Mercati' },
+  sport: { e: '⚽', l: 'Sport' }, mercati: { e: '🧺', l: 'Mercati' }, sagre: { e: '🎪', l: 'Sagre e feste' },
 };
 const WHO = [
   { id: 'distance', e: '💌', l: 'Coppia a distanza', s: 'Vi vedete a metà strada', tag: 'coppia' },

@@ -1,5 +1,10 @@
 # Novità di WEplans
 
+## 0.4.0
+- Segnala un evento: sagre, feste di paese, concerti nei paesi, mostre ed eventi nei parchi, pubblicati dopo l'approvazione.
+- Nuove fonti: Eventfrog per la Svizzera, open data della Regione Umbria.
+- Nuova categoria Sagre e feste.
+
 ## 0.3.0
 - Eventi reali al posto dei DEMO: Serie A, Super League svizzera, concerti e spettacoli Ticketmaster (Italia e Svizzera), eventi segnalati a mano. Si aggiornano da soli ogni mattina.
 - Svizzera: Zurigo, Ginevra, Basilea, Berna, Lugano e Losanna con i loro posti tranquilli.

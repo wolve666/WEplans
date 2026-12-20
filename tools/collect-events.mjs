@@ -5,10 +5,15 @@
 //  1. Serie A: calendario open data di openfootball (gratis, senza chiave)
 //  2. Super League svizzera: calendario pubblico ESPN (gratis, senza chiave)
 //  3. Concerti, spettacoli, sport in Italia e Svizzera: Ticketmaster Discovery API (gratis con chiave, secret TM_API_KEY)
-//  4. data/curated.json: eventi inseriti a mano (fiere, maratone, cortei annunciati...)
+//  4. Eventfrog (Svizzera: feste di paese, jazz, mostre...): secret EVENTFROG_API_KEY
+//  5. Segnalazioni della community: issue GitHub con etichetta "approvato"
+//  6. Open data regionali (Umbria, eventi e manifestazioni)
+//  7. data/curated.json: eventi inseriti a mano (fiere, maratone, cortei annunciati...)
 import { readFile, writeFile } from 'node:fs/promises';
+const UA = { 'User-Agent': 'WEplans-events-collector (github.com/wolve666/WEplans)' };
 
 const DAYS_AHEAD = 75;
+const diag = {};
 const today = new Date();
 const iso = d => d.toISOString().slice(0, 10);
 const from = iso(today);
@@ -173,7 +178,132 @@ async function ticketmaster() {
   return out;
 }
 
-/* ---------- 4. Eventi inseriti a mano ---------- */
+
+/* ---------- Geocodifica (OpenStreetMap Nominatim, max 1 richiesta al secondo, con cache) ---------- */
+const GEO_FILE = new URL('../data/geocache.json', import.meta.url);
+let geoCache = {};
+try { geoCache = JSON.parse(await readFile(GEO_FILE, 'utf8')); } catch (e) {}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function geocode(q) {
+  const k = q.trim().toLowerCase();
+  if (!k) return null;
+  if (k in geoCache) return geoCache[k];
+  await sleep(1100);
+  const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=it,ch&q=' + encodeURIComponent(q);
+  try {
+    const r = await fetch(u, { headers: UA });
+    const j = r.ok ? await r.json() : [];
+    geoCache[k] = j[0] ? { lat: +j[0].lat, lng: +j[0].lon } : null;
+  } catch (e) { return null; }
+  return geoCache[k];
+}
+const titleOf = t => typeof t === 'string' ? t : t ? (t.it || t.de || t.fr || t.en || Object.values(t).find(Boolean) || '') : '';
+const peopleOf = s => /più di 10000/i.test(s) ? 15000 : /2000-10000/.test(s) ? 5000 : /300-2000/.test(s) ? 900 : 200;
+const catOf = s => /musica|jazz|concert/i.test(s) ? 'musica' : /sport/i.test(s) ? 'sport' : /mercat/i.test(s) ? 'mercati' : /sagra|festa/i.test(s) ? 'sagre' : 'cultura';
+
+/* ---------- 4. Eventfrog (Svizzera) ---------- */
+async function eventfrog() {
+  const key = process.env.EVENTFROG_API_KEY;
+  if (!key) { console.log('EVENTFROG_API_KEY assente: salto Eventfrog'); return []; }
+  const out = [], locCache = {};
+  for (let page = 1; page <= 10; page++) {
+    const u = new URL('https://api.eventfrog.net/public/v1/events');
+    Object.entries({ apiKey: key, country: 'CH', from, to, perPage: 100, page }).forEach(([k, v]) => u.searchParams.set(k, v));
+    const r = await fetch(u, { headers: UA });
+    if (!r.ok) throw new Error('eventfrog ' + r.status);
+    const j = await r.json();
+    const list = j.events || j.data || [];
+    if (page === 1 && list[0]) diag.eventfrogSample = Object.keys(list[0]).join(',');
+    for (const e of list) {
+      let lat = e.lat ?? (e.location && e.location.lat), lng = e.lng ?? (e.location && (e.location.lng ?? e.location.lon));
+      let venue = titleOf(e.location && e.location.title) || '';
+      const lid = (e.locationIds || [])[0];
+      if ((lat == null || lng == null) && lid) {
+        if (!(lid in locCache)) {
+          const lr = await fetch(`https://api.eventfrog.net/public/v1/locations?apiKey=${key}&id=${lid}`, { headers: UA });
+          const lj = lr.ok ? await lr.json() : {};
+          locCache[lid] = (lj.locations || lj.data || [])[0] || null;
+        }
+        const L = locCache[lid];
+        if (L) { lat = L.lat; lng = L.lng ?? L.lon; venue = venue || titleOf(L.title) || L.name || ''; }
+      }
+      const begin = e.begin || e.startDate || e.start || '';
+      if (lat == null || lng == null || !begin) continue;
+      const d = new Date(begin);
+      out.push(ev({
+        id: 'ef-' + e.id, title: titleOf(e.title), venue, zone: '', cityName: (e.location && e.location.city) || '',
+        lat: +lat, lng: +lng, people: 400, date: isNaN(d) ? begin.slice(0, 10) : localParts(d.toISOString()).date,
+        hour: isNaN(d) ? null : localParts(d.toISOString()).hour, cat: 'cultura', link: e.url || e.link || '', source: 'Eventfrog',
+      }));
+    }
+    const total = j.totalNumberOfResources || j.total || 0;
+    if (!list.length || page * 100 >= total) break;
+  }
+  return out;
+}
+
+/* ---------- 5. Segnalazioni della community (issue approvate) ---------- */
+function formField(body, label) {
+  const m = new RegExp('###\\s*' + label + '[^\\n]*\\n+([^#]*)', 'i').exec(body || '');
+  const v = m ? m[1].trim() : '';
+  return v === '_No response_' ? '' : v;
+}
+async function community() {
+  const repo = process.env.GITHUB_REPOSITORY || 'wolve666/WEplans';
+  const h = { ...UA, Accept: 'application/vnd.github+json', ...(process.env.GITHUB_TOKEN ? { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN } : {}) };
+  const r = await fetch(`https://api.github.com/repos/${repo}/issues?labels=approvato&state=all&per_page=100`, { headers: h });
+  if (!r.ok) throw new Error('github ' + r.status);
+  const out = [];
+  for (const is of await r.json()) {
+    const b = is.body || '';
+    const date = formField(b, "Data di inizio"), end = formField(b, 'Data di fine') || date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || end < from || date > to) continue;
+    const luogo = formField(b, 'Luogo'), g = await geocode(luogo);
+    if (!g) { diag.communityNoGeo = (diag.communityNoGeo || 0) + 1; continue; }
+    const ora = formField(b, 'Ora'), tipo = formField(b, 'Tipo');
+    out.push(ev({
+      id: 'gh-' + is.number, title: formField(b, "Nome dell'evento") || is.title.replace(/^Evento:\s*/i, ''),
+      venue: luogo.split(',')[0], zone: luogo.split(',').slice(1).join(',').trim(), cityName: luogo.split(',').pop().trim(),
+      lat: g.lat, lng: g.lng, people: peopleOf(formField(b, 'Quante persone')), date: date < from ? from : date, end,
+      hour: /^\d{1,2}/.test(ora) ? parseInt(ora, 10) : null, cat: catOf(tipo), link: formField(b, 'Link'), source: 'Community',
+    }));
+  }
+  return out;
+}
+
+/* ---------- 6. Open data regionali: Umbria ---------- */
+async function umbria() {
+  const r = await fetch('https://odn.regione.umbria.it/api/3/action/package_show?id=eventi-e-manifestazioni', { headers: UA });
+  if (!r.ok) throw new Error('umbria ' + r.status);
+  const res = ((await r.json()).result || {}).resources || [];
+  const jr = res.find(x => /json/i.test(x.format)) || res.find(x => /csv/i.test(x.format));
+  if (!jr) throw new Error('umbria: nessuna risorsa');
+  diag.umbriaResource = `${jr.format} ${jr.url}`;
+  const rr = await fetch(jr.url, { headers: UA });
+  if (!rr.ok) throw new Error('umbria risorsa ' + rr.status);
+  const txt = await rr.text();
+  let rows = [];
+  if (/json/i.test(jr.format)) { const j = JSON.parse(txt); rows = Array.isArray(j) ? j : (j.records || j.data || j.result || []); }
+  else { const lines = txt.split(/\r?\n/).filter(Boolean), sep = lines[0].includes(';') ? ';' : ','; const hd = lines[0].split(sep).map(x => x.replace(/"/g, '').trim()); rows = lines.slice(1).map(l => Object.fromEntries(l.split(sep).map((v, i) => [hd[i], v.replace(/"/g, '').trim()]))); }
+  if (rows[0]) diag.umbriaKeys = Object.keys(rows[0]).slice(0, 25).join(',');
+  const pick = (o, re) => { const k = Object.keys(o).find(k => re.test(k)); return k ? o[k] : ''; };
+  const toIso = v => { const m = /(\d{4})-(\d{2})-(\d{2})/.exec(v || '') || /(\d{2})\/(\d{2})\/(\d{4})/.exec(v || ''); return !m ? '' : m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2]}-${m[1]}`; };
+  const out = [];
+  for (const o of rows) {
+    const date = toIso(pick(o, /inizio|start|dal|data/i)), end = toIso(pick(o, /fine|end|al$/i)) || date;
+    if (!date || end < from || date > to) continue;
+    let lat = parseFloat(pick(o, /^lat/i)), lng = parseFloat(pick(o, /^(lon|lng)/i));
+    const place = [pick(o, /luogo|indirizzo|location/i), pick(o, /comune|citt/i)].filter(Boolean).join(', ');
+    if (!(lat && lng)) { const g = await geocode(place + ', Umbria'); if (!g) continue; lat = g.lat; lng = g.lng; }
+    const title = pick(o, /titolo|nome|denominazione|title/i);
+    if (!title) continue;
+    out.push(ev({ id: 'um-' + (pick(o, /^id$/i) || title + date).toString().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40), title, venue: place.split(',')[0], zone: '', cityName: pick(o, /comune|citt/i), lat, lng, people: 800, date: date < from ? from : date, end, hour: null, cat: catOf(pick(o, /tipo|categoria/i) + ' ' + title), link: pick(o, /url|link|sito/i), source: 'Regione Umbria' }));
+    if (out.length >= 300) break;
+  }
+  return out;
+}
+
+/* ---------- 7. Eventi inseriti a mano ---------- */
 async function curated() {
   try {
     const list = JSON.parse(await readFile(new URL('../data/curated.json', import.meta.url), 'utf8')).events || [];
@@ -181,8 +311,8 @@ async function curated() {
   } catch (e) { return []; }
 }
 
-const sources = { serieA, swissLeague, ticketmaster, curated };
-const all = [], report = {}, diag = {};
+const all = [], report = {};
+const sources = { serieA, swissLeague, ticketmaster, eventfrog, community, umbria, curated };
 for (const [name, fn] of Object.entries(sources)) {
   try { const r = await fn(); all.push(...r); report[name] = r.length; }
   catch (e) { report[name] = 'errore: ' + e.message; }
@@ -192,5 +322,6 @@ const seen = new Set();
 const events = all.filter(e => e.date && Number.isFinite(e.lat) && Number.isFinite(e.lng))
   .filter(e => { const k = `${e.date}|${e.venue}|${e.title}`.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
   .sort((a, b) => a.date.localeCompare(b.date) || (a.hour ?? 99) - (b.hour ?? 99));
+await writeFile(GEO_FILE, JSON.stringify(geoCache) + '\n');
 await writeFile(new URL('../data/events.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), from, to, sources: report, diag, events }, null, 1) + '\n');
 console.log('Eventi scritti:', events.length, report);

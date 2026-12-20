@@ -408,7 +408,7 @@ function openPlan(pl) {
     }).join('')}
     ${pl.events.length ? `<div class="sec"><h3>Eventi <i>adatti</i> a voi</h3>${pl.start ? `<span class="muted" style="font-size:13px">entro ${pl.radius} km</span>` : ''}</div>${pl.events.map(e => ticket(e, `<button class="btn sm ghost tap" data-save="${e.id}">${ic('bell')} Ricordamelo</button>`)).join('')}` : ''}
     <div class="btns"><button class="btn ghost tap" id="psave">${ic('heart')} Salva</button><button class="btn wa tap" id="pwa">${ic('share')} Manda al gruppo</button></div>
-    <p class="muted" style="font-size:12px;text-align:center;margin-top:18px">${usingDemo() ? 'Eventi dimostrativi: collegati a internet per scaricare quelli reali.' : 'Eventi da Serie A, Super League, Ticketmaster e segnalazioni WEplans. Scioperi dal MIT.'}</p>`;
+    <p class="muted" style="font-size:12px;text-align:center;margin-top:18px">${usingDemo() ? 'Eventi dimostrativi: collegati a internet per scaricare quelli reali.' : 'Eventi da calendari sportivi, Ticketmaster, Eventfrog, open data regionali e community. Scioperi dal MIT.'}</p>`;
   const { l } = layer('l-plan', html);
   bindCommon(l);
   $('#pshare', l).onclick = $('#pwa', l).onclick = () => share(planText(pl), 'Il nostro piano WEplans');
@@ -567,6 +567,18 @@ async function renderStrikes() {
   $$('[data-sf]', s).forEach(b => b.onclick = () => { strikeFilter = b.dataset.sf; renderStrikes(); });
 }
 
+/* ---------- Segnala un evento alla community (issue GitHub, approvata da WEplans) ---------- */
+const REPORT_URL = 'https://github.com/wolve666/WEplans/issues/new?template=evento.yml';
+function reportEvent(pre = {}) {
+  const q = new URLSearchParams();
+  if (pre.title) { q.set('titolo', pre.title); q.set('title', 'Evento: ' + pre.title); }
+  if (pre.date) q.set('data', pre.date);
+  if (pre.hour) q.set('ora', String(pre.hour));
+  if (pre.place) q.set('luogo', pre.place);
+  if (pre.link) q.set('link', pre.link);
+  openExternal(REPORT_URL + (q.toString() ? '&' + q.toString() : ''));
+}
+
 /* ---------- Seguiti e "richiami" ---------- */
 function matchFollow(e) {
   const hay = `${e.title} ${e.venue} ${e.artist}`.toLowerCase();
@@ -591,12 +603,18 @@ function renderFollow() {
       : `<div class="empty"><div class="big">🎟️</div><b>Ancora niente in vista</b>Aggiungi qualcuno da seguire, o salva un evento visto in giro.</div>`}
     <div class="sec"><h3>I miei <i>eventi</i></h3></div>
     ${saved.length ? saved.map(e => ticket(e, `${countdown(e)}${e.link ? `<button class="btn sm ghost tap" data-poster="${esc(e.uid)}">${ic('ig')} Locandina</button>` : ''}<button class="btn sm wa tap" data-tells="${esc(e.uid)}">${ic('share')} Avvisa</button><button class="btn sm ghost tap" data-del="${esc(e.uid)}" aria-label="Elimina">${ic('x')}</button>`)).join('')
-      : `<div class="card" style="background:var(--sun-l);border:0"><p class="quote" style="font-size:16px">Hai visto una locandina su Instagram? Salvala qui con il <b>+</b>: ti ricordiamo l'evento il giorno prima e la giri al gruppo, anche a chi Instagram non ce l'ha.</p></div>`}`;
+      : `<div class="card" style="background:var(--sun-l);border:0"><p class="quote" style="font-size:16px">Hai visto una locandina su Instagram? Salvala qui con il <b>+</b>: ti ricordiamo l'evento il giorno prima e la giri al gruppo, anche a chi Instagram non ce l'ha.</p></div>`}
+    <div class="card" style="margin-top:22px">
+      <div class="row"><div class="grow"><b class="disp" style="font-size:17px">🎪 Conosci una sagra o una festa di paese?</b>
+      <p class="muted" style="margin:4px 0 0;font-size:13.5px">Segnalala a tutti: dopo un controllo compare nel radar di chi è in zona. Vale anche per concerti nei paesi, mostre ed eventi nei parchi.</p></div></div>
+      <button class="btn sun wide tap" id="frep" style="margin-top:12px">${ic('plus')} Segnala un evento</button>
+    </div>`;
   const add = () => { const v = $('#fin', s).value.trim(); if (!v) return; if (!state.follows.some(f => f.toLowerCase() === v.toLowerCase())) state.follows.push(v); store.set('follows', state.follows); renderFollow(); };
   $('#fok', s).onclick = add;
   $('#fin', s).onkeydown = e => { if (e.key === 'Enter') add(); };
   $$('[data-unf]', s).forEach(b => b.onclick = () => { state.follows = state.follows.filter(f => f !== b.dataset.unf); store.set('follows', state.follows); renderFollow(); });
   $('#fadd', s).onclick = () => addEventSheet();
+  $('#frep', s).onclick = () => reportEvent();
   $$('[data-radius]', s).forEach(b => b.onclick = () => openRadius());
   const fg = $('#fgeo', s); if (fg) fg.onclick = async () => { if (await locate(true)) renderFollow(); };
   $$('[data-save]', s).forEach(b => b.onclick = () => saveEvent(allEvents().find(e => e.id === b.dataset.save)));
@@ -617,15 +635,20 @@ function addEventSheet() {
     <span class="field">Link locandina / post (facoltativo)</span><input class="inp" id="ae-l" placeholder="https://www.instagram.com/p/…" inputmode="url">
     <div class="two"><div><span class="field">Giorno</span><input class="inp" type="date" id="ae-d" value="${t}" min="${t}"></div><div><span class="field">Ora</span><input class="inp" type="time" id="ae-h" value="21:00"></div></div>
     <span class="field">Città</span><div class="chips">${CITIES.map(c => `<button class="opt tap ${c.id === (isNear() ? geoPoint(state.geo).near.id : state.radar.city) ? 'on' : ''}" data-aec="${c.id}">${c.name}</button>`).join('')}</div>
+    <button class="toggle tap" id="ae-pub"><div><b>Segnalalo anche a tutti</b><small>Sagre, feste, concerti nei paesi: dopo un controllo entra nel radar di WEplans</small></div><span class="sw"></span></button>
     <div class="wnav"><button class="btn ghost tap" data-back>Annulla</button><button class="btn sun tap" id="ae-ok">${ic('bell')} Salva e ricordamelo</button></div>`);
+  let pub = false;
+  $('#ae-pub', box).onclick = () => { pub = !pub; $('#ae-pub', box).classList.toggle('on', pub); };
   let cid = isNear() ? geoPoint(state.geo).near.id : state.radar.city;
   $$('[data-aec]', box).forEach(b => b.onclick = () => { cid = b.dataset.aec; $$('[data-aec]', box).forEach(x => x.classList.toggle('on', x === b)); });
   $('#ae-ok', box).onclick = () => {
     const title = $('#ae-t', box).value.trim();
     if (!title) { toast('Dagli almeno un nome'); return; }
     let link = $('#ae-l', box).value.trim(); if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+    const date = $('#ae-d', box).value || t, hour = $('#ae-h', box).value || '';
     close();
-    saveEvent({ title, link, date: $('#ae-d', box).value || t, hour: $('#ae-h', box).value || '', city: cid, venue: '', custom: true });
+    saveEvent({ title, link, date, hour, city: cid, venue: '', custom: true });
+    if (pub) setTimeout(() => reportEvent({ title, date, hour, link, place: city(cid).name }), 600);
   };
 }
 async function saveEvent(e) {
@@ -704,7 +727,7 @@ function openProfile() {
   $('#pdl', l).onclick = downloadApp;
   $('#pgeo', l).onclick = async () => { if (await locate(true)) { close(); openProfile(); } };
   $('#prad2', l).onclick = () => openRadius(() => { close(); openProfile(); });
-  $('#pinfo', l).onclick = () => dialog(`<h3>I dati di WEplans</h3><p><b>Luoghi</b>: selezione curata di posti reali in ${CITIES.length} città.</p><p><b>Scioperi</b>: feed ufficiale del Calendario Scioperi del MIT (Italia), aggiornato in tempo reale.</p><p><b>Eventi e folla</b>: calendari ufficiali di Serie A e Super League svizzera, concerti e spettacoli da Ticketmaster in Italia e Svizzera, più gli eventi segnalati da WEplans. Si aggiornano da soli ogni mattina${state.eventsAt ? ` (ultimo aggiornamento: ${new Date(state.eventsAt).toLocaleDateString('it-IT')})` : ''}. La folla è stimata dalla capienza del luogo.</p><div class="btns"><button class="btn tap" data-back>Ho capito</button></div>`);
+  $('#pinfo', l).onclick = () => dialog(`<h3>I dati di WEplans</h3><p><b>Luoghi</b>: selezione curata di posti reali in ${CITIES.length} città.</p><p><b>Scioperi</b>: feed ufficiale del Calendario Scioperi del MIT (Italia), aggiornato in tempo reale.</p><p><b>Eventi e folla</b>: calendari ufficiali di Serie A e Super League svizzera, concerti e spettacoli da Ticketmaster, feste ed eventi svizzeri da Eventfrog, open data regionali e le sagre segnalate dalla community (controllate prima di comparire). Si aggiornano da soli ogni mattina${state.eventsAt ? ` (ultimo aggiornamento: ${new Date(state.eventsAt).toLocaleDateString('it-IT')})` : ''}. La folla è stimata dalla capienza del luogo.</p><div class="btns"><button class="btn tap" data-back>Ho capito</button></div>`);
   $$('[data-pl]', l).forEach(b => b.onclick = () => { const p = state.plans[+b.dataset.pl]; state.draft = { ...p.req }; if (state.draft.from < D.today()) Object.assign(state.draft, { from: wkFrom, to: wkTo, when: 'wk' }); saveDraft(); close(); openWizard(3); });
 }
 

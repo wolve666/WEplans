@@ -6,6 +6,8 @@ on:
   schedule:
     - cron: '0 4 * * *'
   workflow_dispatch:
+  issues:
+    types: [labeled, unlabeled, edited]   # approvi una segnalazione -> l'evento entra subito
   push:
     branches: [main]
     paths: ['data/curated.json', 'tools/collect-events.mjs']
@@ -13,8 +15,11 @@ on:
 permissions:
   contents: write
 
+concurrency: { group: events, cancel-in-progress: false }
+
 jobs:
   collect:
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'approvato') || github.event.label.name == 'approvato'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,12 +28,15 @@ jobs:
       - name: Raccogli eventi
         env:
           TM_API_KEY: ${{ secrets.TM_API_KEY }}
+          EVENTFROG_API_KEY: ${{ secrets.EVENTFROG_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node tools/collect-events.mjs
       - name: Salva se cambiato
         run: |
           git config user.name "weplans-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/events.json
+          git add data/events.json data/geocache.json
           if git diff --cached --quiet; then echo "Nessuna novita"; exit 0; fi
           git commit -m "Eventi aggiornati $(date -u +%F)"
+          git pull --rebase -q || true
           git push

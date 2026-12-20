@@ -180,7 +180,7 @@ nav#nav .sunlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:cal
 /* Colori categorie */
 .c-natura{background:#dcefe2;color:#2f7d55}.c-cultura{background:#e7e1f5;color:#5d4aa0}.c-cibo{background:#fde6cf;color:#b8651a}
 .c-relax{background:#d9ece6;color:#127370}.c-serate{background:#f6dbe4;color:#a63a62}.c-musica{background:#fbe6b5;color:#a8730f}
-.c-sport{background:#dbe7f6;color:#2c5f9e}.c-mercati{background:#efe3d0;color:#8a5f2b}
+.c-sport{background:#dbe7f6;color:#2c5f9e}.c-mercati{background:#efe3d0;color:#8a5f2b}.c-sagre{background:#fde2cf;color:#c2541c}
 
 /* ---------- Pagina di agenda (piano del giorno) ---------- */
 .page{position:relative;background:var(--card);border-radius:22px;box-shadow:var(--shadow);border:1px solid var(--line);margin-top:26px;padding:0 0 6px;overflow:visible}

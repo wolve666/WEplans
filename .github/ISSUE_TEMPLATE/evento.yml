@@ -1,0 +1,40 @@
+name: Segnala un evento
+description: Sagra, festa di paese, concerto, mostra, mercato... Dopo l'approvazione compare in WEplans.
+title: "Evento: "
+labels: ["segnalazione"]
+body:
+  - type: markdown
+    attributes:
+      value: "Grazie! Ogni segnalazione viene controllata prima di comparire nell'app."
+  - type: input
+    id: titolo
+    attributes: { label: Nome dell'evento, placeholder: "Sagra della castagna" }
+    validations: { required: true }
+  - type: input
+    id: data
+    attributes: { label: Data di inizio (AAAA-MM-GG), placeholder: "2027-03-14" }
+    validations: { required: true }
+  - type: input
+    id: fine
+    attributes: { label: Data di fine (se dura più giorni), placeholder: "2027-03-16" }
+  - type: input
+    id: ora
+    attributes: { label: Ora di inizio, placeholder: "18:00" }
+  - type: input
+    id: luogo
+    attributes: { label: Luogo e indirizzo, placeholder: "Piazza Grande, Locarno" }
+    validations: { required: true }
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo
+      options: [Sagra o festa di paese, Musica, Mostra o museo, Mercato, Sport, Evento nel parco, Altro]
+    validations: { required: true }
+  - type: dropdown
+    id: persone
+    attributes:
+      label: Quante persone ti aspetti
+      options: [Meno di 300, 300-2000, 2000-10000, Più di 10000]
+  - type: input
+    id: link
+    attributes: { label: Link (locandina, post Instagram, sito), placeholder: "https://..." }
