@@ -94,10 +94,29 @@ const localParts = isoUtc => {
   const p = Object.fromEntries(f.formatToParts(new Date(isoUtc)).map(x => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, hour: +p.hour % 24 };
 };
+async function espnScoreboard(league) {
+  // ESPN accetta intervalli di date brevi: provo a blocchi di 7 giorni, poi giorno per giorno
+  const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+  const base = `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard`;
+  const events = new Map(); let ok = 0, last = '';
+  for (let t = new Date(from); iso(t) <= to; t = new Date(t.getTime() + 7 * 86400000)) {
+    const end = new Date(Math.min(t.getTime() + 6 * 86400000, new Date(to).getTime()));
+    let r = await fetch(`${base}?dates=${ymd(t)}-${ymd(end)}`);
+    if (!r.ok) { // ripiego: un giorno alla volta
+      for (let d = new Date(t); d <= end; d = new Date(d.getTime() + 86400000)) {
+        const rd = await fetch(`${base}?dates=${ymd(d)}`);
+        if (!rd.ok) { last = 'espn ' + rd.status; continue; }
+        ok++; for (const e of (await rd.json()).events || []) events.set(e.id, e);
+      }
+      continue;
+    }
+    ok++; for (const e of (await r.json()).events || []) events.set(e.id, e);
+  }
+  if (!ok) throw new Error(last || 'espn non raggiungibile');
+  return [...events.values()];
+}
 async function swissLeague() {
-  const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/sui.1/scoreboard?limit=300&dates=${from.replace(/-/g, '')}-${to.replace(/-/g, '')}`);
-  if (!r.ok) throw new Error('espn ' + r.status);
-  const j = await r.json();
+  const j = { events: await espnScoreboard('sui.1') };
   const out = [];
   for (const e of j.events || []) {
     const c = (e.competitions || [])[0] || {};
