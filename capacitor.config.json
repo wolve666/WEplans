@@ -1,0 +1,18 @@
+{
+  "appId": "app.weplans",
+  "appName": "WEplans",
+  "webDir": "www",
+  "backgroundColor": "#f7f1e3",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_weplans",
+      "iconColor": "#0E5A58"
+    }
+  }
+}

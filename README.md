@@ -1,0 +1,22 @@
+# WEplans ☀
+
+**Il weekend, senza il caos.** App Android per organizzare i programmi del weekend (e non solo), pensata per relazioni a distanza e gruppi di amici.
+
+## Cosa fa (v0.1.0)
+- **Pianifica stile Airbnb**: Chi, Dove, Quando, Che mood. Per le coppie a distanza e gli amici sparsi trova la città d'incontro più equa.
+- **Piano armonioso**: un'agenda per giorno (mattina, pomeriggio, sera) senza due tappe uguali di fila, con budget e interessi.
+- **Radar "dove c'è casino"**: mappa delle zone calde (concerti, partite, fiere) con raggio da evitare e rifugi tranquilli lontani dalla folla.
+- **Scioperi**: feed ufficiale del Calendario Scioperi MIT, incrociato con le tue date ("finisce il..., dal giorno dopo si viaggia regolari").
+- **Seguiti e richiami**: segui artisti, locali, profili; salva la locandina vista su Instagram, ricevi il promemoria e giralo al gruppo, anche a chi Instagram non ce l'ha.
+- **Free / Premium**: 5 ricerche gratuite al mese; piani Singolo, Coppia, Gruppo, Famiglia (prezzi indicativi, pagamenti in arrivo).
+
+> In questa anteprima gli **eventi** sono dimostrativi (date relative a oggi). Luoghi e scioperi sono reali.
+
+## Struttura
+- `www/`: l'app (HTML, CSS, JS). `js/planner.js` è il motore dei piani, `js/data.js` il catalogo, `js/version.js` la versione.
+- `android/`: progetto Capacitor. `ApkUpdaterPlugin.java` gestisce gli aggiornamenti interni (APK solo nella cache privata, un file alla volta, cancellato a installazione avvenuta o se il download fallisce).
+- `.github/workflows/build.yml`: build dell'APK. Con i secrets `KEYSTORE_B64` e `KEYSTORE_PASS` firma l'APK e pubblica una Release con `weplans.apk` e `latest.json`.
+
+## Nuova versione
+1. Aggiorna `APP_VERSION` in `www/js/version.js` e `versionCode`/`versionName` in `android/app/build.gradle` (0.0.1 fix, 0.1.0 novità, 1.0.0 rivoluzioni).
+2. Push su `main`: il workflow crea la Release e l'app la propone da sola.
