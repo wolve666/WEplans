@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20T20:40:16.533Z",
+ "updated": "2026-12-20T20:42:42.480Z",
  "from": "2026-12-20",
  "to": "2027-03-05",
  "sources": {
@@ -8,7 +8,6 @@
   "ticketmaster": 0,
   "eventfrog": 0,
   "community": 0,
-  "umbria": "errore: fetch failed",
   "curated": 0
  },
  "diag": {
