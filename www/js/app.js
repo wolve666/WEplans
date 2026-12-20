@@ -51,7 +51,10 @@ const state = {
   saved: store.get('saved', []),
   plans: store.get('plans', []),
   tier: store.get('tier', 'free'),
+  geo: store.get('geo', null),      // { lat, lng, at }
+  radius: store.get('radius', 50),  // km, estendibile
 };
+if (state.radar.city === 'near' && !state.geo) state.radar.city = 'roma';
 // le date salvate nella bozza non devono restare nel passato
 if (state.draft.from < D.today()) Object.assign(state.draft, { from: wkFrom, to: wkTo, when: 'wk' });
 const saveDraft = () => store.set('draft', state.draft);
@@ -136,14 +139,14 @@ function hotCard(h) {
   return `<button class="hot tap" data-hot="${h.id}">
     <div class="pulse"></div><small>${fmtDay(h.date)} · ore ${h.hour}</small>
     <h4>${esc(h.venue)}</h4><p>${esc(h.title)}${h.artist ? ' · ' + esc(h.artist) : ''}</p>
-    <p style="margin-top:6px;font-weight:700">${people(h.people)} · evita ~${h.radius} km intorno</p>
+    <p style="margin-top:6px;font-weight:700">${people(h.people)} · evita ~${h.radius} km intorno</p>${h.km != null ? `<p style="margin-top:2px;opacity:.85">📍 a ${kmTxt(h.km)} da te · ${esc(city(h.city).name)}</p>` : ''}
     <div class="meter">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= h.crowd ? 'f' : ''}"></i>`).join('')}</div></button>`;
 }
 function ticket(e, actions = '') {
   const d = D.parse(e.date);
   return `<div class="ticket ${e.crowd >= 4 ? 'loud' : ''}"><div class="stub"><span>${GG[d.getDay()]}</span><b>${d.getDate()}</b><span>${MESI[d.getMonth()]}</span></div>
     <div class="body"><h4>${esc(e.title)}</h4><p>${esc(e.venue || '')}${e.hour != null && e.hour !== '' ? ' · ore ' + esc(e.hour) : ''}${e.city ? ' · ' + esc((city(e.city) || {}).name || e.city) : ''}</p>
-    <div class="meta" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${e.crowd ? `<span class="chip ${e.crowd >= 4 ? 'coral' : 'sage'}">${crowdTxt(e.crowd)}</span>` : ''}${e.demo ? '<span class="chip demo">DEMO</span>' : ''}</div>
+    <div class="meta" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${e.crowd ? `<span class="chip ${e.crowd >= 4 ? 'coral' : 'sage'}">${crowdTxt(e.crowd)}</span>` : ''}${e.km != null ? `<span class="chip teal">📍 ${kmTxt(e.km)}</span>` : ''}${e.demo ? '<span class="chip demo">DEMO</span>' : ''}</div>
     ${actions ? `<div class="acts">${actions}</div>` : ''}</div></div>`;
 }
 
@@ -165,6 +168,63 @@ function showTab(tab) {
   if (tab === 'home') renderHome();
 }
 
+/* ---------- Posizione (GPS) e raggio ---------- */
+async function locate(manual) {
+  try {
+    let pos;
+    const G = Plugins.Geolocation;
+    if (isNative && G) {
+      let perm = await G.checkPermissions();
+      if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') perm = await G.requestPermissions({ permissions: ['location', 'coarseLocation'] });
+      if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') throw new Error('perm');
+      pos = await G.getCurrentPosition({ enableHighAccuracy: false, timeout: 12000, maximumAge: 10 * 60 * 1000 });
+    } else {
+      pos = await new Promise((res, rej) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(res, rej, { timeout: 12000, maximumAge: 600000 }) : rej(new Error('no')));
+    }
+    state.geo = { lat: pos.coords.latitude, lng: pos.coords.longitude, at: Date.now() };
+    store.set('geo', state.geo);
+    if (manual) toast(`📍 Trovata: vicino a ${geoPoint(state.geo).near.name}`);
+    return state.geo;
+  } catch (e) {
+    if (manual) toast(String(e && e.message) === 'perm' ? 'Serve il permesso di posizione' : 'Posizione non disponibile, riprova all\'aperto');
+    return null;
+  }
+}
+// "Area" attiva per home e radar: una città del catalogo oppure "intorno a me" entro il raggio
+const isNear = () => state.radar.city === 'near' && !!state.geo;
+function area() {
+  if (isNear()) { const g = geoPoint(state.geo); return { near: true, lat: g.lat, lng: g.lng, name: `entro ${state.radius} km da te`, short: 'Intorno a te', city: g.near }; }
+  const c = city(state.radar.city); return { near: false, lat: c.lat, lng: c.lng, name: c.name, short: c.name, city: c };
+}
+function areaHot(from, to) { const a = area(); return a.near ? hotspotsNear(a.lat, a.lng, state.radius, from, to) : hotspots(a.city.id, from, to); }
+function areaPlaces() { const a = area(); return a.near ? placesNear(a.lat, a.lng, state.radius).map(x => x.p) : PLACES.filter(p => p.city === a.city.id); }
+async function pickNear() {
+  if (!state.geo && !(await locate(true))) return false;
+  state.radar.city = 'near'; store.set('home', 'near'); return true;
+}
+const kmTxt = k => k < 1 ? `${Math.round(k * 1000)} m` : `${k < 10 ? k.toFixed(1) : Math.round(k)} km`;
+const RADII = [10, 25, 50, 100, 200, 300, 500];
+function openRadius(after) {
+  let r = state.radius;
+  const html = () => `<h2 class="wq">Quanto <i>lontano</i> guardiamo?</h2><p class="wsub">Eventi, zone calde e posti tranquilli entro questa distanza da te.</p>
+    <div style="text-align:center;margin:6px 0 10px"><span class="disp" style="font-size:54px;font-weight:900;color:var(--petrol)" id="rv">${r}</span><span class="disp" style="font-size:22px"> km</span></div>
+    <input type="range" class="range" id="rr" min="5" max="500" step="5" value="${r}">
+    <div class="chips" style="margin-top:14px;justify-content:center">${RADII.map(x => `<button class="opt sunny tap ${x === r ? 'on' : ''}" data-rad="${x}">${x} km</button>`).join('')}</div>
+    <div class="wnav"><button class="btn ghost tap" data-back>Annulla</button><button class="btn sun tap" id="rok">Usa ${r} km</button></div>`;
+  const { box, close } = sheet(html());
+  const bind = () => {
+    $$('[data-back]', box).forEach(b => b.onclick = close);
+    const rr = $('#rr', box);
+    rr.oninput = () => { r = +rr.value; $('#rv', box).textContent = r; $('#rok', box).textContent = `Usa ${r} km`; $$('[data-rad]', box).forEach(b => b.classList.toggle('on', +b.dataset.rad === r)); };
+    $$('[data-rad]', box).forEach(b => b.onclick = () => { r = +b.dataset.rad; box.innerHTML = '<div class="grab"></div>' + html(); bind(); });
+    $('#rok', box).onclick = () => { state.radius = r; store.set('radius', r); close(); toast(`Raggio impostato: ${r} km`); after ? after() : rerender(); };
+  };
+  bind();
+}
+function rerender() { if (state.tab === 'home') renderHome(); if (state.tab === 'radar') renderRadar(); if (state.tab === 'follow') renderFollow(); }
+const radiusChip = () => `<button class="opt tap rad-chip" data-radius>📏 ${state.radius} km</button>`;
+const nearChip = (attr, on) => `<button class="opt tap ${on ? 'on' : ''}" ${attr}="near" style="flex:none">📍 Intorno a me</button>`;
+
 /* ---------- Home ---------- */
 function greeting() {
   const h = new Date().getHours();
@@ -172,9 +232,10 @@ function greeting() {
 }
 function draftLabels() {
   const d = state.draft, w = WHO.find(x => x.id === d.who), m = MOODS.find(x => x.id === d.mood);
-  const A = city(d.cityA), B = d.cityB && city(d.cityB);
+  const A = resolveStart(d.cityA, state.geo) || city('roma'), B = d.cityB && city(d.cityB);
+  const an = A.id === 'geo' ? `📍 La tua posizione (vicino a ${A.near.name})` : A.name;
   return {
-    where: B && B.id !== A.id ? `${A.name} + ${B.name} → a metà strada` : A.name,
+    where: B && B.id !== (A.near || A).id ? `${A.id === 'geo' ? '📍 Tu' : A.name} + ${B.name} → a metà strada` : an,
     when: d.from === d.to ? fmtDay(d.from) : `${fmtDay(d.from)} → ${fmtDay(d.to)}`,
     who: `${w.e} ${w.l}`, mood: `${m.e} ${m.l}`,
   };
@@ -185,10 +246,10 @@ function verPill(cls = '', short = false) {
   return `<button class="ver tap ${cls} ${state.update ? 'upd' : ''}" data-ver ${short ? 'data-short' : ''} aria-label="Verifica aggiornamenti">${verText(short)}</button>`;
 }
 function renderHome() {
-  const L = draftLabels(), home = state.radar.city;
+  const L = draftLabels(), AR = area();
   const [ws, we] = D.weekend();
-  const hot = hotspots(home, D.today(), D.add(D.today(), 7));
-  const quiet = PLACES.filter(p => p.city === home && p.mood <= 1).slice(0, 6);
+  const hot = areaHot(D.today(), D.add(D.today(), 7));
+  const quiet = areaPlaces().filter(p => p.mood <= 1).slice(0, 6);
   const upcoming = state.saved.filter(e => e.date >= D.today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   const nearStrikes = (state.strikes || []).filter(s => s.end >= D.today() && s.start <= D.add(D.today(), 10) && /ferrov|pubblico|aereo/i.test(s.sector) && (/nazionale/i.test(s.relevance) || /italia/i.test(s.region)));
   const left = searchesLeft();
@@ -211,9 +272,9 @@ function renderHome() {
     <div class="quota">${state.tier === 'free' ? `Ricerche gratuite questo mese: <b>${left}/${FREE_SEARCHES}</b> · <a href="#" id="gopro">Premium</a>` : '☀ Premium attivo: ricerche illimitate'}</div>
     ${nearStrikes.length ? `<div class="banner" style="margin-top:22px" id="strk-b"><div class="bi">${ic('train')}</div><div><b>Occhio agli scioperi</b><p>${esc(nearStrikes[0].sector)} · ${fmtDay(nearStrikes[0].start)}${nearStrikes[0].end !== nearStrikes[0].start ? ' → ' + fmtDay(nearStrikes[0].end) : ''}${nearStrikes.length > 1 ? ` e altri ${nearStrikes.length - 1}` : ''}. Tocca per i dettagli.</p></div></div>` : ''}
     <div class="sec"><h3>Dove c'è <i>casino</i></h3><button class="more" id="to-radar">Apri il radar →</button></div>
-    <div class="row" style="margin:-4px 0 10px;gap:8px;overflow-x:auto;scrollbar-width:none">${CITIES.map(c => `<button class="opt tap ${c.id === home ? 'on' : ''}" data-home="${c.id}" style="padding:7px 12px;font-size:13px;flex:none">${c.name}</button>`).join('')}</div>
-    ${hot.length ? `<div class="hscroll">${hot.map(hotCard).join('')}</div>` : `<div class="banner sage"><div class="bi">${ic('check')}</div><div><b>Settimana tranquilla a ${esc(city(home).name)}</b><p>Nessun grande evento in vista nei prossimi 7 giorni.</p></div></div>`}
-    <div class="sec"><h3>Angoli <i>tranquilli</i></h3><span class="muted" style="font-size:13px">${esc(city(home).name)}</span></div>
+    <div class="row cityrow">${nearChip('data-home', AR.near)}${AR.near ? radiusChip() : ''}${CITIES.map(c => `<button class="opt tap ${!AR.near && c.id === AR.city.id ? 'on' : ''}" data-home="${c.id}">${c.name}</button>`).join('')}</div>
+    ${hot.length ? `<div class="hscroll">${hot.map(hotCard).join('')}</div>` : `<div class="banner sage"><div class="bi">${ic('check')}</div><div><b>Settimana tranquilla ${AR.near ? esc(AR.name) : 'a ' + esc(AR.name)}</b><p>Nessun grande evento in vista nei prossimi 7 giorni.</p></div></div>`}
+    <div class="sec"><h3>Angoli <i>tranquilli</i></h3><span class="muted" style="font-size:13px">${esc(AR.short)}</span></div>
     <div class="hscroll">${quiet.map(p => placeCard(p, '', 'mini')).join('')}</div>
     ${upcoming.length ? `<div class="sec"><h3>I tuoi <i>prossimi</i> eventi</h3><button class="more" data-tab2="follow">Tutti →</button></div>${upcoming.map(e => ticket(e, countdown(e))).join('')}` : ''}
     <div class="card" style="margin-top:26px;background:var(--mint);border:0">
@@ -228,7 +289,8 @@ function renderHome() {
   const gp = $('#gopro', h); if (gp) gp.onclick = e => { e.preventDefault(); openPremium(); };
   $('#to-radar', h).onclick = () => showTab('radar');
   const sb = $('#strk-b', h); if (sb) sb.onclick = () => showTab('strikes');
-  $$('[data-home]', h).forEach(b => b.onclick = () => { state.radar.city = b.dataset.home; store.set('home', b.dataset.home); renderHome(); });
+  $$('[data-home]', h).forEach(b => b.onclick = async () => { if (b.dataset.home === 'near') { if (await pickNear()) renderHome(); return; } state.radar.city = b.dataset.home; store.set('home', b.dataset.home); renderHome(); });
+  $$('[data-radius]', h).forEach(b => b.onclick = () => openRadius());
   $$('[data-tab2]', h).forEach(b => b.onclick = () => showTab(b.dataset.tab2));
   bindCommon(h);
 }
@@ -255,7 +317,8 @@ function openWizard(step) {
       const opts = (sel, key) => CITIES.map(c => `<button class="opt tap ${sel === c.id ? 'on' : ''}" data-${key}="${c.id}">${c.name}</button>`).join('');
       return `<h2 class="wq">${split ? 'Da dove <i>partite?</i>' : 'Dove <i>andiamo?</i>'}</h2>
         <p class="wsub">${split ? 'Se partite da due città diverse, troviamo noi il punto d\'incontro più equo.' : 'Scegli la città del tuo weekend.'}</p>
-        <span class="field">${split ? 'Io parto da' : 'Città'}</span><div class="chips">${opts(d.cityA, 'ca')}</div>
+        <span class="field">${split ? 'Io parto da' : 'Città'}</span><div class="chips"><button class="opt sunny tap ${d.cityA === 'geo' ? 'on' : ''}" data-ca="geo">📍 La mia posizione${d.cityA === 'geo' && state.geo ? ' · vicino a ' + esc(geoPoint(state.geo).near.name) : ''}</button>${opts(d.cityA, 'ca')}</div>
+        ${d.cityA === 'geo' && !split ? `<p class="muted" style="font-size:13px;margin:10px 2px 0">Ti mostriamo gli eventi entro <b>${state.radius} km</b> · <a href="#" id="wrad">cambia raggio</a></p>` : ''}
         ${split ? `<span class="field">${d.who === 'friends' ? 'Gli altri partono da' : 'Tu (l\'altra metà) parti da'}</span><div class="chips"><button class="opt tap ${!d.cityB ? 'on' : ''}" data-cb="">Stessa città</button>${opts(d.cityB, 'cb')}</div>` :
           `<button class="toggle tap" id="split"><div><b>Partite da città diverse?</b><small>Relazione a distanza, amici sparsi…</small></div><span class="sw"></span></button>`}`;
     }
@@ -288,9 +351,10 @@ function openWizard(step) {
   const next = $('#wnext', box); if (next) next.onclick = () => { step++; re(); };
   const go = $('#wgo', box); if (go) go.onclick = () => { wizClose(); runPlan(); };
   $$('[data-who]', box).forEach(b => b.onclick = () => { d.who = b.dataset.who; if (d.who !== 'distance' && d.who !== 'friends') d.cityB = ''; step = 1; re(); });
-  $$('[data-ca]', box).forEach(b => b.onclick = () => { d.cityA = b.dataset.ca; re(); });
+  $$('[data-ca]', box).forEach(b => b.onclick = async () => { if (b.dataset.ca === 'geo' && !state.geo && !(await locate(true))) return; d.cityA = b.dataset.ca; re(); });
+  const wr = $('#wrad', box); if (wr) wr.onclick = e => { e.preventDefault(); openRadius(() => openWizard(1)); };
   $$('[data-cb]', box).forEach(b => b.onclick = () => { d.cityB = b.dataset.cb; re(); });
-  const sp = $('#split', box); if (sp) sp.onclick = () => { d.cityB = CITIES.find(c => c.id !== d.cityA).id; re(); };
+  const sp = $('#split', box); if (sp) sp.onclick = () => { const a = resolveStart(d.cityA, state.geo); d.cityB = CITIES.find(c => c.id !== (a ? (a.near || a).id : '')).id; re(); };
   $$('[data-when]', box).forEach(b => b.onclick = () => { d.when = b.dataset.when; d.from = b.dataset.f; d.to = b.dataset.t; re(); });
   const df = $('#df', box), dt = $('#dt', box);
   if (df) df.onchange = () => { d.from = df.value || d.from; if (d.to < d.from) d.to = d.from; d.when = 'custom'; re(); };
@@ -303,9 +367,11 @@ function openWizard(step) {
 }
 
 /* ---------- Piano ---------- */
-function runPlan() {
+async function runPlan() {
+  if (state.draft.cityA === 'geo' && !state.geo && !(await locate(true))) { openWizard(1); return; }
   if (!useSearch()) { openPremium('Hai usato le ricerche gratuite di questo mese.'); return; }
-  state.plan = buildPlan(state.draft, state.strikes || []);
+  state.draft.radius = state.radius;
+  state.plan = buildPlan(state.draft, state.strikes || [], state.geo);
   renderHome();
   openPlan(state.plan);
 }
@@ -322,6 +388,7 @@ function openPlan(pl) {
     <div class="head">${backBtn()}<div class="grow"><small>Il vostro piano</small><h2>${esc(pl.city.name)}</h2></div><button class="round tap" id="pshare" aria-label="Condividi">${ic('share')}</button></div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:-6px"><span class="chip teal">${who.e} ${who.l}</span><span class="chip sun">${m.e} ${m.l}</span><span class="chip">${r.from === r.to ? fmtDay(r.from) : fmtDay(r.from) + ' → ' + fmtDay(r.to)}</span><span class="chip demo">EVENTI DEMO</span></div>
     ${pl.meet ? `<div class="banner teal" style="margin-top:16px"><div class="bi">${ic('pin')}</div><div><b>Vi vedete a ${esc(pl.city.name)}</b><p>È il punto più equo: circa ${pl.meet.da} km da ${esc(pl.meet.a.name)} e ${pl.meet.db} km da ${esc(pl.meet.b.name)}.</p></div></div>` : ''}
+    ${pl.start ? `<div class="banner teal" style="margin-top:16px"><div class="bi">${ic('pin')}</div><div><b>Parti dalla tua posizione</b><p>Il programma è a ${esc(pl.city.name)} (a circa ${pl.start.km} km da te). Gli eventi sono quelli entro ${pl.radius} km. <a href="#" id="prad">Cambia raggio</a></p></div></div>` : ''}
     ${pl.strikes.map(s => `<div class="banner" style="margin-top:12px"><div class="bi">${ic('train')}</div><div><b>Sciopero ${esc(s.sector.toLowerCase())} · ${s.start === s.end ? fmtDay(s.start) : fmtDay(s.start) + ' → ' + fmtDay(s.end)}</b><p>${esc(s.mode)}${s.mode ? ' · ' : ''}${esc(s.relevance)}. ${esc(s.tip)}</p></div></div>`).join('')}
     ${state.strikes == null ? `<div class="banner sun" style="margin-top:12px"><div class="bi">${ic('info')}</div><div><b>Scioperi non ancora verificati</b><p>Apri la scheda Scioperi con la connessione attiva per incrociarli con le tue date.</p></div></div>` : ''}
     ${pl.hot.length ? `<div class="banner" style="margin-top:12px;background:var(--card)"><div class="bi">${ic('alert')}</div><div><b>Dove c'è casino in quei giorni</b><p>${pl.hot.map(h => `<b style="display:inline;font-size:13.5px">${esc(h.venue)}</b> ${fmtDay(h.date)} ore ${h.hour} (${people(h.people)})`).join('<br>')}</p>
@@ -338,12 +405,13 @@ function openPlan(pl) {
         }).join('') : `<div class="empty"><div class="big">🧭</div><b>Giornata libera</b>Con questi filtri non troviamo tappe: prova un budget più alto o più interessi.</div>`}
       </div>`;
     }).join('')}
-    ${pl.events.length ? `<div class="sec"><h3>Eventi <i>adatti</i> a voi</h3></div>${pl.events.map(e => ticket(e, `<button class="btn sm ghost tap" data-save="${e.id}">${ic('bell')} Ricordamelo</button>`)).join('')}` : ''}
+    ${pl.events.length ? `<div class="sec"><h3>Eventi <i>adatti</i> a voi</h3>${pl.start ? `<span class="muted" style="font-size:13px">entro ${pl.radius} km</span>` : ''}</div>${pl.events.map(e => ticket(e, `<button class="btn sm ghost tap" data-save="${e.id}">${ic('bell')} Ricordamelo</button>`)).join('')}` : ''}
     <div class="btns"><button class="btn ghost tap" id="psave">${ic('heart')} Salva</button><button class="btn wa tap" id="pwa">${ic('share')} Manda al gruppo</button></div>
     <p class="muted" style="font-size:12px;text-align:center;margin-top:18px">Gli eventi mostrati in questa versione sono dati dimostrativi. Luoghi e scioperi sono reali.</p>`;
   const { l } = layer('l-plan', html);
   bindCommon(l);
   $('#pshare', l).onclick = $('#pwa', l).onclick = () => share(planText(pl), 'Il nostro piano WEplans');
+  const prad = $('#prad', l); if (prad) prad.onclick = e => { e.preventDefault(); openRadius(() => { goBack(); state.draft.radius = state.radius; state.plan = buildPlan(state.draft, state.strikes || [], state.geo); setTimeout(() => openPlan(state.plan), 80); }); };
   $('#psave', l).onclick = () => { state.plans = [{ at: Date.now(), req: pl.req, city: pl.city.id }, ...state.plans].slice(0, 20); store.set('plans', state.plans); toast('Piano salvato nel profilo ✓'); };
   $$('[data-save]', l).forEach(b => b.onclick = () => saveEvent(allEvents().find(e => e.id === b.dataset.save)));
 }
@@ -379,11 +447,11 @@ function openEvent(e) {
 /* ---------- Radar ---------- */
 let map = null, mapLayer = null;
 function renderRadar() {
-  const R = state.radar, c = city(R.city);
+  const R = state.radar, AR = area(), c = AR.city;
   const days = D.range(D.today(), D.add(D.today(), 13));
-  const hotAll = hotspots(R.city, days[0], days[days.length - 1]);
+  const hotAll = areaHot(days[0], days[days.length - 1]);
   const hot = hotAll.filter(h => h.date === R.date);
-  const quiet = PLACES.filter(p => p.city === R.city && p.mood <= 2 && !nearHot(p, R.date, hot))
+  const quiet = areaPlaces().filter(p => p.mood <= 2 && !nearHot(p, R.date, hot)).slice(0, 12)
     .map(p => ({ p, d: hot.length ? Math.min(...hot.map(h => km(p.lat, p.lng, h.lat, h.lng))) : null }))
     .sort((a, b) => (b.d || 0) - (a.d || 0));
   const s = $('#s-radar');
@@ -393,13 +461,14 @@ function renderRadar() {
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map);
     mapLayer = L.layerGroup().addTo(map);
   }
-  $('#rcity', s).innerHTML = CITIES.map(x => `<button class="opt tap ${x.id === R.city ? 'on' : ''}" data-rc="${x.id}">${x.name}</button>`).join('');
-  $$('[data-rc]', s).forEach(b => b.onclick = () => { R.city = b.dataset.rc; store.set('home', R.city); map._wpCity = null; renderRadar(); });
+  $('#rcity', s).innerHTML = nearChip('data-rc', AR.near) + (AR.near ? radiusChip() : '') + CITIES.map(x => `<button class="opt tap ${!AR.near && x.id === R.city ? 'on' : ''}" data-rc="${x.id}">${x.name}</button>`).join('');
+  $$('[data-rc]', s).forEach(b => b.onclick = async () => { if (b.dataset.rc === 'near') { if (await pickNear()) renderRadar(); return; } R.city = b.dataset.rc; store.set('home', R.city); renderRadar(); });
+  $$('[data-radius]', s).forEach(b => b.onclick = () => openRadius());
   $('#rbody', s).innerHTML = `
     <div class="days">${days.map(dd => { const d = D.parse(dd); return `<button class="day tap ${dd === R.date ? 'on' : ''}" data-rd="${dd}"><small>${dd === D.today() ? 'oggi' : GG[d.getDay()]}</small><b>${d.getDate()}</b><span class="hd ${hotAll.some(h => h.date === dd) ? 'y' : ''}"></span></button>`; }).join('')}</div>
     <div class="legend"><span><i style="background:var(--coral)"></i>Zona calda</span><span><i style="background:var(--sage)"></i>Rifugio tranquillo</span><span class="chip demo" style="margin-left:auto">EVENTI DEMO</span></div>
     <div class="sec"><h3>${hot.length ? `Da <i>evitare</i> · ${fmtDay(R.date)}` : `${fmtDay(R.date)}: tutto <i>calmo</i>`}</h3></div>
-    ${hot.length ? `<div class="hscroll">${hot.map(hotCard).join('')}</div>` : `<div class="banner sage"><div class="bi">${ic('check')}</div><div><b>Nessun grande evento a ${esc(c.name)}</b><p>Giornata ideale per girare la città senza calca.</p></div></div>`}
+    ${hot.length ? `<div class="hscroll">${hot.map(hotCard).join('')}</div>` : `<div class="banner sage"><div class="bi">${ic('check')}</div><div><b>Nessun grande evento ${AR.near ? esc(AR.name) : 'a ' + esc(c.name)}</b><p>Giornata ideale per girare la città senza calca.</p></div></div>`}
     <div class="sec"><h3>Rifugi <i>tranquilli</i></h3></div>
     ${quiet.map(x => placeCard(x.p, x.d != null ? `<div class="sticker ok">${ic('check', 'ic')} a ${x.d.toFixed(1)} km dal caos</div>` : '').replace('data-place=', `data-date="${R.date}" data-place=`)).join('<div style="height:10px"></div>')}`;
   $$('[data-rd]', s).forEach(b => b.onclick = () => { R.date = b.dataset.rd; renderRadar(); });
@@ -407,6 +476,10 @@ function renderRadar() {
   // mappa
   mapLayer.clearLayers();
   const pts = [];
+  if (AR.near) {
+    L.circle([AR.lat, AR.lng], { radius: state.radius * 1000, color: '#127370', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(mapLayer);
+    L.marker([AR.lat, AR.lng], { icon: L.divIcon({ className: '', html: '<div class="me-pin"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }) }).bindPopup('<b>Sei qui</b>').addTo(mapLayer);
+  }
   hot.forEach(h => {
     L.circle([h.lat, h.lng], { radius: h.radius * 1000, color: '#e2553d', weight: 1.5, fillColor: '#e2553d', fillOpacity: .18 }).addTo(mapLayer);
     L.marker([h.lat, h.lng], { icon: L.divIcon({ className: '', html: '<div class="hot-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) })
@@ -420,7 +493,8 @@ function renderRadar() {
   });
   setTimeout(() => {
     map.invalidateSize();
-    if (pts.length > 1) map.fitBounds(pts, { padding: [40, 60], maxZoom: 14 }); else map.setView([c.lat, c.lng], 12);
+    if (AR.near) map.fitBounds(L.latLng(AR.lat, AR.lng).toBounds(state.radius * 2000), { padding: [20, 50] });
+    else if (pts.length > 1) map.fitBounds(pts, { padding: [40, 60], maxZoom: 14 }); else map.setView([c.lat, c.lng], 12);
   }, 60);
 }
 
@@ -464,7 +538,7 @@ async function renderStrikes() {
   if (state.strikes == null) { s.innerHTML = head + '<div class="sk"></div><div class="sk"></div><div class="sk"></div>'; await loadStrikes(); }
   const list = (state.strikes || []).filter(x => sectorMatch(x, strikeFilter));
   const d = state.draft;
-  const mine = strikesFor(state.strikes || [], d.from, d.to, [city(d.cityA), d.cityB && city(d.cityB)]);
+  const mine = strikesFor(state.strikes || [], d.from, d.to, [resolveStart(d.cityA, state.geo) || city('roma'), d.cityB && city(d.cityB)]);
   let lastM = '';
   s.innerHTML = head + `
     <div class="card" style="background:var(--petrol);color:#fff;border:0">
@@ -497,7 +571,10 @@ function matchFollow(e) {
 }
 function renderFollow() {
   const s = $('#s-follow');
-  const forYou = allEvents().filter(e => e.date >= D.today() && matchFollow(e));
+  const g = state.geo;
+  const forYou = allEvents().filter(e => e.date >= D.today() && matchFollow(e))
+    .map(e => g ? { ...e, km: km(g.lat, g.lng, e.lat, e.lng) } : e)
+    .sort((a, b) => ((a.km || 0) > state.radius) - ((b.km || 0) > state.radius) || a.date.localeCompare(b.date));
   const saved = state.saved.filter(e => e.date >= D.today()).sort((a, b) => a.date.localeCompare(b.date));
   s.innerHTML = `<div class="head"><div class="grow"><small>Mai più "a saperlo venivo"</small><h2>Seguiti</h2></div><button class="round tap" id="fadd" aria-label="Aggiungi evento">${ic('plus')}</button></div>
     <div class="card">
@@ -506,8 +583,8 @@ function renderFollow() {
       <div class="chips" id="flist">${state.follows.map(f => `<button class="opt on tap" data-unf="${esc(f)}">${esc(f)} ✕</button>`).join('')}</div>
       <div class="row" style="margin-top:12px"><input class="inp" id="fin" placeholder="es. Coez, @circolo.locale, Blue Note" enterkeyhint="done"><button class="btn tap" id="fok">${ic('plus')}</button></div>
     </div>
-    <div class="sec"><h3>Per <i>te</i></h3></div>
-    ${forYou.length ? forYou.map(e => ticket(e, `<span class="chip teal">♡ ${esc(matchFollow(e))}</span><button class="btn sm ghost tap" data-save="${e.id}">${ic('bell')} Ricordamelo</button><button class="btn sm wa tap" data-tell="${e.id}">${ic('share')} Avvisa gli amici</button>`)).join('')
+    <div class="sec"><h3>Per <i>te</i></h3>${g ? radiusChip() : `<button class="more" id="fgeo">📍 Usa la mia posizione</button>`}</div>
+    ${forYou.length ? forYou.map(e => (e.km > state.radius ? '<div style="opacity:.55">' : '<div>') + ticket(e, `<span class="chip teal">♡ ${esc(matchFollow(e))}</span><button class="btn sm ghost tap" data-save="${e.id}">${ic('bell')} Ricordamelo</button><button class="btn sm wa tap" data-tell="${e.id}">${ic('share')} Avvisa gli amici</button>`) + (e.km > state.radius ? `<p class="muted" style="font-size:12px;margin:4px 6px 0">Fuori dal tuo raggio di ${state.radius} km</p>` : '') + '</div>').join('')
       : `<div class="empty"><div class="big">🎟️</div><b>Ancora niente in vista</b>Aggiungi qualcuno da seguire, o salva un evento visto in giro.</div>`}
     <div class="sec"><h3>I miei <i>eventi</i></h3></div>
     ${saved.length ? saved.map(e => ticket(e, `${countdown(e)}${e.link ? `<button class="btn sm ghost tap" data-poster="${esc(e.uid)}">${ic('ig')} Locandina</button>` : ''}<button class="btn sm wa tap" data-tells="${esc(e.uid)}">${ic('share')} Avvisa</button><button class="btn sm ghost tap" data-del="${esc(e.uid)}" aria-label="Elimina">${ic('x')}</button>`)).join('')
@@ -517,6 +594,8 @@ function renderFollow() {
   $('#fin', s).onkeydown = e => { if (e.key === 'Enter') add(); };
   $$('[data-unf]', s).forEach(b => b.onclick = () => { state.follows = state.follows.filter(f => f !== b.dataset.unf); store.set('follows', state.follows); renderFollow(); });
   $('#fadd', s).onclick = () => addEventSheet();
+  $$('[data-radius]', s).forEach(b => b.onclick = () => openRadius());
+  const fg = $('#fgeo', s); if (fg) fg.onclick = async () => { if (await locate(true)) renderFollow(); };
   $$('[data-save]', s).forEach(b => b.onclick = () => saveEvent(allEvents().find(e => e.id === b.dataset.save)));
   $$('[data-tell]', s).forEach(b => b.onclick = () => tellFriends(allEvents().find(e => e.id === b.dataset.tell)));
   $$('[data-tells]', s).forEach(b => b.onclick = () => tellFriends(state.saved.find(e => e.uid === b.dataset.tells)));
@@ -534,9 +613,9 @@ function addEventSheet() {
     <span class="field">Cosa</span><input class="inp" id="ae-t" placeholder="es. Concerto dei Marlene al Monk">
     <span class="field">Link locandina / post (facoltativo)</span><input class="inp" id="ae-l" placeholder="https://www.instagram.com/p/…" inputmode="url">
     <div class="two"><div><span class="field">Giorno</span><input class="inp" type="date" id="ae-d" value="${t}" min="${t}"></div><div><span class="field">Ora</span><input class="inp" type="time" id="ae-h" value="21:00"></div></div>
-    <span class="field">Città</span><div class="chips">${CITIES.map(c => `<button class="opt tap ${c.id === state.radar.city ? 'on' : ''}" data-aec="${c.id}">${c.name}</button>`).join('')}</div>
+    <span class="field">Città</span><div class="chips">${CITIES.map(c => `<button class="opt tap ${c.id === (isNear() ? geoPoint(state.geo).near.id : state.radar.city) ? 'on' : ''}" data-aec="${c.id}">${c.name}</button>`).join('')}</div>
     <div class="wnav"><button class="btn ghost tap" data-back>Annulla</button><button class="btn sun tap" id="ae-ok">${ic('bell')} Salva e ricordamelo</button></div>`);
-  let cid = state.radar.city;
+  let cid = isNear() ? geoPoint(state.geo).near.id : state.radar.city;
   $$('[data-aec]', box).forEach(b => b.onclick = () => { cid = b.dataset.aec; $$('[data-aec]', box).forEach(x => x.classList.toggle('on', x === b)); });
   $('#ae-ok', box).onclick = () => {
     const title = $('#ae-t', box).value.trim();
@@ -610,6 +689,8 @@ function openProfile() {
       : `<p class="muted" style="margin:0">Quando salvi un piano lo ritrovi qui.</p>`}
     <div class="sec"><h3>App</h3></div>
     <div class="list">
+      <button class="tap" id="pgeo"><div class="li">${ic('pin')}</div><div class="grow"><b>La mia posizione</b><small>${state.geo ? 'Vicino a ' + esc(geoPoint(state.geo).near.name) + ' · tocca per aggiornare' : 'Non ancora rilevata · tocca per attivare'}</small></div></button>
+      <button class="tap" id="prad2"><div class="li">${ic('radar')}</div><div class="grow"><b>Raggio di ricerca</b><small>${state.radius} km intorno a te</small></div></button>
       <button class="tap" data-ver><div class="li">${ic('refresh')}</div><div class="grow"><b>Verifica aggiornamenti</b><small>Versione installata ${APP_VERSION}</small></div></button>
       <button class="tap" id="pdl"><div class="li">${ic('dl')}</div><div class="grow"><b>Scarica l'app</b><small>Ultima versione da condividere</small></div></button>
       <button class="tap" id="pinfo"><div class="li">${ic('info')}</div><div class="grow"><b>Da dove vengono i dati</b><small>Luoghi, eventi, scioperi</small></div></button>
@@ -618,6 +699,8 @@ function openProfile() {
   bindCommon(l);
   $('#ppro', l).onclick = () => openPremium();
   $('#pdl', l).onclick = downloadApp;
+  $('#pgeo', l).onclick = async () => { if (await locate(true)) { close(); openProfile(); } };
+  $('#prad2', l).onclick = () => openRadius(() => { close(); openProfile(); });
   $('#pinfo', l).onclick = () => dialog(`<h3>I dati di WEplans</h3><p><b>Luoghi</b>: selezione curata di posti reali in ${CITIES.length} città.</p><p><b>Scioperi</b>: feed ufficiale del Calendario Scioperi del MIT, aggiornato in tempo reale.</p><p><b>Eventi e folla</b>: in questa anteprima sono <b>dimostrativi</b>, per far vedere il radar. Il collegamento alle fonti reali (biglietterie, comuni, profili seguiti) è il prossimo passo.</p><div class="btns"><button class="btn tap" data-back>Ho capito</button></div>`);
   $$('[data-pl]', l).forEach(b => b.onclick = () => { const p = state.plans[+b.dataset.pl]; state.draft = { ...p.req }; if (state.draft.from < D.today()) Object.assign(state.draft, { from: wkFrom, to: wkTo, when: 'wk' }); saveDraft(); close(); openWizard(3); });
 }
@@ -671,4 +754,5 @@ showTab('home');
 setTimeout(() => $('#splash').classList.add('hide'), 1300);
 setTimeout(() => checkUpdate(false), 2500);
 if (isNative && Plugins.ApkUpdater && Plugins.ApkUpdater.cleanup) Plugins.ApkUpdater.cleanup().catch(() => {});
+if (state.geo && Date.now() - state.geo.at > 30 * 60 * 1000) locate(false).then(g => g && rerender());
 loadStrikes().then(() => { if (state.tab === 'home') renderHome(); if (state.tab === 'strikes') renderStrikes(); });

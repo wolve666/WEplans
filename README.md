@@ -2,9 +2,10 @@
 
 **Il weekend, senza il caos.** App Android per organizzare i programmi del weekend (e non solo), pensata per relazioni a distanza e gruppi di amici.
 
-## Cosa fa (v0.1.0)
+## Cosa fa (v0.2.0)
 - **Pianifica stile Airbnb**: Chi, Dove, Quando, Che mood. Per le coppie a distanza e gli amici sparsi trova la città d'incontro più equa.
 - **Piano armonioso**: un'agenda per giorno (mattina, pomeriggio, sera) senza due tappe uguali di fila, con budget e interessi.
+- **Intorno a te**: la posizione GPS è il punto di partenza; eventi, zone calde e posti tranquilli entro un raggio di 50 km, estendibile da 5 a 500 km.
 - **Radar "dove c'è casino"**: mappa delle zone calde (concerti, partite, fiere) con raggio da evitare e rifugi tranquilli lontani dalla folla.
 - **Scioperi**: feed ufficiale del Calendario Scioperi MIT, incrociato con le tue date ("finisce il..., dal giorno dopo si viaggia regolari").
 - **Seguiti e richiami**: segui artisti, locali, profili; salva la locandina vista su Instagram, ricevi il promemoria e giralo al gruppo, anche a chi Instagram non ce l'ha.

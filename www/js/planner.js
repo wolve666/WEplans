@@ -77,6 +77,30 @@ function meetingCity(a, b) {
     .sort((x, y) => Math.max(x.da, x.db) - Math.max(y.da, y.db) || (x.da + x.db) - (y.da + y.db))[0];
 }
 
+/* ---------- Posizione e raggio ---------- */
+function nearestCity(lat, lng) {
+  return CITIES.map(c => ({ c, km: km(lat, lng, c.lat, c.lng) })).sort((a, b) => a.km - b.km)[0];
+}
+/** La posizione GPS trasformata in un "punto di partenza" (con la città del catalogo più vicina). */
+function geoPoint(g) {
+  const n = nearestCity(g.lat, g.lng);
+  return { id: 'geo', name: 'La tua posizione', lat: g.lat, lng: g.lng, region: n.c.region, near: n.c, nearKm: n.km };
+}
+const resolveStart = (id, geo) => id === 'geo' ? (geo ? geoPoint(geo) : null) : city(id);
+
+/** Eventi entro il raggio (km) da un punto, con la distanza calcolata. */
+function eventsNear(lat, lng, radius, from, to = from) {
+  return allEvents().filter(e => e.date >= from && e.date <= to)
+    .map(e => ({ ...e, km: km(lat, lng, e.lat, e.lng) })).filter(e => e.km <= radius)
+    .sort((a, b) => (a.date + String(a.hour).padStart(2, '0')).localeCompare(b.date + String(b.hour).padStart(2, '0')) || a.km - b.km);
+}
+const isHot = e => e.crowd >= 4 || e.people >= 10000;
+const hotspotsNear = (lat, lng, radius, from, to = from) => eventsNear(lat, lng, radius, from, to).filter(isHot);
+/** Luoghi entro il raggio, dal più vicino. */
+function placesNear(lat, lng, radius) {
+  return PLACES.map(p => ({ p, km: km(lat, lng, p.lat, p.lng) })).filter(x => x.km <= radius).sort((a, b) => a.km - b.km);
+}
+
 function score(p, req) {
   const mood = MOODS.find(m => m.id === req.mood) || MOODS[1];
   let s = 10;
@@ -91,16 +115,17 @@ function score(p, req) {
 
 /**
  * Costruisce il programma.
- * req = { who, cityA, cityB, from, to, mood, interests[], budget(0-3), avoid(bool) }
+ * req = { who, cityA ('geo' = posizione GPS), cityB, from, to, mood, interests[], budget(0-3), avoid(bool), radius(km) }
  */
-function buildPlan(req, strikes = []) {
-  const A = city(req.cityA), B = req.cityB ? city(req.cityB) : null;
-  let C = A, meet = null;
-  if (B && B.id !== A.id) {
+function buildPlan(req, strikes = [], geo = null) {
+  const A = resolveStart(req.cityA, geo) || city('roma'), B = req.cityB ? city(req.cityB) : null;
+  const radius = req.radius || 50;
+  let C = A.id === 'geo' ? A.near : A, meet = null, start = null;
+  if (B && B.id !== C.id) {
     const m = meetingCity(A, B);
     C = m.c;
     meet = { city: C, a: A, b: B, da: Math.round(m.da), db: Math.round(m.db) };
-  }
+  } else if (A.id === 'geo') start = { near: A.near, km: Math.round(A.nearKm) };
   const to = req.to < req.from ? req.from : req.to;
   const last = D.diff(req.from, to) > 3 ? D.add(req.from, 3) : to; // massimo 4 giorni di agenda
   const hot = hotspots(C.id, req.from, to);
@@ -128,11 +153,14 @@ function buildPlan(req, strikes = []) {
   });
 
   const mood = req.mood;
-  const events = allEvents().filter(e => e.city === C.id && e.date >= req.from && e.date <= to)
+  // partendo dalla posizione: tutti gli eventi nel raggio impostato, anche in altre città
+  const base = A.id === 'geo' && !meet ? eventsNear(A.lat, A.lng, radius, req.from, to)
+    : allEvents().filter(e => e.city === C.id && e.date >= req.from && e.date <= to);
+  const events = base
     .filter(e => mood === 'lively' || (mood === 'quiet' ? e.crowd <= 2 : e.crowd <= 4))
     .sort((a, b) => (a.date + a.hour).localeCompare(b.date + b.hour));
 
-  return { req, city: C, meet, days, events, hot, strikes: strikesFor(strikes, req.from, to, [A, B, C]), demo: true };
+  return { req, city: C, from: A, start, radius, meet, days, events, hot, strikes: strikesFor(strikes, req.from, to, [A, B, C]), demo: true };
 }
 
 /** Scioperi che toccano le date (dal giorno prima, per chi parte presto) nelle regioni coinvolte. */
@@ -171,4 +199,4 @@ function parseStrikes(xml) {
   }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
 }
 
-if (typeof module !== 'undefined') module.exports = { D, buildPlan, hotspots, meetingCity, parseStrikes, strikesFor, km };
+if (typeof module !== 'undefined') module.exports = { D, buildPlan, hotspots, meetingCity, parseStrikes, strikesFor, km, eventsNear, hotspotsNear, geoPoint };

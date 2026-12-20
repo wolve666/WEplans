@@ -345,3 +345,12 @@ nav#nav .sunlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:cal
 .sk{background:linear-gradient(90deg,var(--paper2),var(--card),var(--paper2));background-size:200% 100%;animation:sh 1.2s infinite;border-radius:14px;height:70px}
 .sk+.sk{margin-top:10px}
 @keyframes sh{to{background-position:-200% 0}}
+
+/* ---------- Posizione e raggio ---------- */
+.cityrow{margin:-4px -16px 10px;padding:0 16px;gap:8px;overflow-x:auto;scrollbar-width:none}
+.cityrow .opt{padding:7px 12px;font-size:13px;flex:none}
+.rad-chip{flex:none;background:var(--sun-l);border-color:var(--sun);color:var(--sun-d)}
+.me-pin{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:4px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25),0 2px 6px rgba(0,0,0,.3)}
+.range{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--teal),var(--sun));outline:none}
+.range::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid var(--sun);box-shadow:0 4px 10px rgba(0,0,0,.25)}
+@media (prefers-color-scheme:dark){#rv{color:var(--sun)!important}}
