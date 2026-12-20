@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-20T20:00:03.271Z",
+ "updated": "2026-12-20T20:03:27.980Z",
  "from": "2026-12-20",
  "to": "2027-02-18",
  "sources": {
   "serieA": 90,
-  "swissLeague": "errore: espn 400",
+  "swissLeague": 0,
   "ticketmaster": 0,
   "curated": 0
  },
