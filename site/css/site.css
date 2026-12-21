@@ -180,4 +180,4 @@ footer .links{display:flex;gap:22px;flex-wrap:wrap}
 .doc table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}
 .doc th,.doc td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 .doc th{font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
-.todo{background:var(--sun-l);border-radius:6px;padding:0 6px;font-weight:700}
+

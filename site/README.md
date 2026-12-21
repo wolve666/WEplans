@@ -11,9 +11,6 @@ Sito statico (solo HTML e CSS, nessun build) pronto da pubblicare. Non è ancora
 Il pulsante di download punta sempre all'ultima versione:
 `https://github.com/wolve666/WEplans/releases/latest/download/weplans.apk`
 
-## Prima di pubblicare
-Nella privacy policy completa i due campi evidenziati: nome del titolare ed email di contatto.
-
 ## Come pubblicarlo (gratis)
 **GitHub Pages**: in Settings → Pages scegli *GitHub Actions* come sorgente, poi aggiungi `.github/workflows/pages.yml`:
 
