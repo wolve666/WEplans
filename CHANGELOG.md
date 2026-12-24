@@ -1,5 +1,14 @@
 # Novità di WEplans
 
+## 0.5.0
+- Agenda rifatta: una vera rilegatura a spirale, con i fori nella pagina, su Home e Piano, identica in tema chiaro e scuro.
+- Il sole ora sorge da dietro l'agenda e sfuma nel verde, senza bordi netti.
+- Barre di sistema del telefono dello stesso verde dell'app.
+- Tema scuro: prezzi Premium e versione nel profilo di nuovo leggibili, categorie con i loro colori, mappa scura.
+- Tasto indietro: da un luogo aperto dentro un evento si torna all'evento, senza tocchi a vuoto. I fogli si chiudono anche trascinando la maniglia.
+- Le file di città e giorni non tornano più all'inizio a ogni tocco, e le schermate non lampeggiano.
+- Biglietti più compatti, testi corretti ("2 scioperi"), promemoria giusto per gli eventi di oggi.
+
 ## 0.4.0
 - Segnala un evento: sagre, feste di paese, concerti nei paesi, mostre ed eventi nei parchi, pubblicati dopo l'approvazione.
 - Nuova fonte: Eventfrog per la Svizzera.

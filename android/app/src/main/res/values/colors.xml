@@ -3,5 +3,6 @@
     <color name="colorPrimary">#0E5A58</color>
     <color name="colorPrimaryDark">#023A3B</color>
     <color name="colorAccent">#E9A83A</color>
-    <color name="appBg">#F7F1E3</color>
+    <!-- Barre di sistema: stesso verde della testata e del menu in basso -->
+    <color name="barBg">#0B4A49</color>
 </resources>
