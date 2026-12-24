@@ -1,7 +1,7 @@
 # Novità di WEplans
 
 ## 0.5.0
-- Agenda rifatta: una vera rilegatura a spirale, con i fori nella pagina, su Home e Piano.
+- Agenda rifatta: una vera rilegatura a spirale, con i fori nella pagina, su Home e Piano, identica in tema chiaro e scuro.
 - Il sole ora sorge da dietro l'agenda e sfuma nel verde, senza bordi netti.
 - Barre di sistema del telefono dello stesso verde dell'app.
 - Tema scuro: prezzi Premium e versione nel profilo di nuovo leggibili, categorie con i loro colori, mappa scura.

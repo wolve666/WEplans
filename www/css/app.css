@@ -30,7 +30,7 @@
 @media (prefers-color-scheme:dark){:root{
   --paper:#0b1f20; --paper2:#112a2b; --card:#14302f; --ink:#eef3ee; --muted:#9db3ae; --line:#21403f;
   --mint:#173f3c; --sun-l:#3a2f17; --coral-l:#3c201b; --sage-l:#173527;
-  --band:linear-gradient(#4a3b18,#2c3320); --hole:#061415; --sheets:0 4px 0 -1px #10292a,0 5px 0 -1px #274a48;
+  --sheets:0 4px 0 -1px #10292a,0 5px 0 -1px #274a48;
   --shadow:0 1px 0 rgba(0,0,0,.2),0 12px 28px -14px rgba(0,0,0,.7);
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -356,7 +356,7 @@ nav#nav .sunlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:cal
 .empty b{display:block;color:var(--ink);font-family:var(--display);font-size:19px;margin-bottom:4px}
 .quote{font-family:var(--display);font-style:italic;font-size:17px;line-height:1.45;color:var(--petrol);margin:0}
 @media (prefers-color-scheme:dark){
-  .quote{color:#fbe6b5}.page .dnum{color:var(--sun)}
+  .quote{color:#fbe6b5}.page .dtxt b{color:#10302f}.page .dtxt span{color:#5c6b62}
   .capsule .q .k,.list .li{color:#8fe0d5}
   .chip.teal{color:#8fe0d5}.chip.sun{color:var(--sun)}.chip.coral{color:#ff8b74}.chip.sage{color:#7fd6a8}
   .head small,.sec h3 i,.wq i,.sec .more,.month,.quota b{color:#5cc7bb}
