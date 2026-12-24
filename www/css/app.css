@@ -97,7 +97,8 @@ nav#nav .sunlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:cal
 .hero{position:relative;margin:0 -16px;padding:calc(var(--safe-top) + 16px) 20px 104px;color:#fff;overflow:hidden;
   background:linear-gradient(var(--petrol),transparent 90px),radial-gradient(120% 90% at 85% 12%,#1b8580 0%,var(--petrol) 45%,var(--petrol-d) 100%);border-radius:0 0 34px 34px}
 /* Il sole sorge da dietro l'agenda: alone e raggi sfumano nel verde, nessun bordo netto */
-.sunrise{position:absolute;right:-92px;bottom:-104px;width:340px;height:340px;pointer-events:none}
+.sunrise{position:absolute;right:-92px;bottom:-104px;width:340px;height:340px;pointer-events:none;
+  -webkit-mask:linear-gradient(#000 168px,transparent 226px);mask:linear-gradient(#000 168px,transparent 226px)} /* si spegne prima del bordo curvo della testata */
 .sunrise i{position:absolute;inset:0;border-radius:50%}
 .sunrise .glow{background:radial-gradient(closest-side,rgba(255,214,122,.5) 0,rgba(240,177,60,.24) 32%,rgba(240,177,60,.08) 62%,transparent 100%)}
 .sunrise .rays{-webkit-mask:radial-gradient(closest-side,transparent 26%,#000 34%,rgba(0,0,0,.45) 58%,transparent 96%);mask:radial-gradient(closest-side,transparent 26%,#000 34%,rgba(0,0,0,.45) 58%,transparent 96%)}
