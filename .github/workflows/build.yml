@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-    paths-ignore: ['data/**', 'tools/**', '.github/workflows/events.yml', '*.md']
+    paths-ignore: ['data/**', 'tools/**', 'site/**', '.github/workflows/events.yml', '*.md']
   workflow_dispatch:
 
 permissions:

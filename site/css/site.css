@@ -1,0 +1,183 @@
+/* =========================================================
+   WEplans — sito vetrina
+   Stesso linguaggio visivo dell'app: "agenda al sole".
+   Verde petrolio, sole dorato, carta color crema, anelli d'agenda.
+   ========================================================= */
+@font-face{font-family:Fraunces;src:url(../fonts/fraunces-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Fraunces;src:url(../fonts/fraunces-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Fraunces;src:url(../fonts/fraunces-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Fraunces;src:url(../fonts/fraunces-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Fraunces;src:url(../fonts/fraunces-latin-900-normal.woff2) format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:Manrope;src:url(../fonts/manrope-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Manrope;src:url(../fonts/manrope-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Manrope;src:url(../fonts/manrope-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Manrope;src:url(../fonts/manrope-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+
+:root{
+  --petrol:#0b4a49; --petrol-d:#06302f; --teal:#127370; --mint:#d9ece6;
+  --sun:#f0b13c; --sun-d:#c98a17; --sun-l:#fbe6b5;
+  --coral:#e2553d; --coral-l:#fde3dc; --sage:#3f9a70; --sage-l:#dcf0e5;
+  --paper:#f7f1e3; --paper2:#efe6d2; --card:#fffcf4; --ink:#10302f; --muted:#5f716e; --line:#e5dbc5;
+  --shadow:0 1px 0 rgba(16,48,47,.05),0 18px 36px -18px rgba(6,48,47,.4);
+  --r:22px; --ease:cubic-bezier(.22,.9,.24,1);
+  --display:Fraunces,Georgia,serif; --sans:Manrope,system-ui,sans-serif;
+  --w:1120px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#0b1f20; --paper2:#112a2b; --card:#14302f; --ink:#eef3ee; --muted:#9db3ae; --line:#21403f;
+  --mint:#173f3c; --sun-l:#3a2f17; --coral-l:#3c201b; --sage-l:#173527;
+  --shadow:0 1px 0 rgba(0,0,0,.2),0 18px 36px -18px rgba(0,0,0,.7);
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(rgba(11,74,73,.07) 1px,transparent 1.2px);background-size:18px 18px}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.4px;line-height:1.12;margin:0}
+.it{font-family:var(--display);font-style:italic;font-weight:400}
+a{color:var(--teal)}
+img{max-width:100%;display:block}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 22px}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:99;background:var(--sun);color:var(--petrol-d);padding:8px 14px;border-radius:10px}
+
+/* ---------- Testata ---------- */
+header.top{position:sticky;top:0;z-index:20;background:rgba(11,74,73,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff}
+header.top .wrap{display:flex;align-items:center;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:var(--display);font-weight:900;font-size:22px;letter-spacing:-.3px}
+.brand img{width:36px;height:36px;border-radius:10px}
+.brand b{color:var(--sun);font-weight:900}
+header.top nav{margin-left:auto;display:flex;gap:22px;align-items:center}
+header.top nav a{color:rgba(255,255,255,.8);text-decoration:none;font-weight:600;font-size:15px}
+header.top nav a:hover{color:var(--sun)}
+.btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--sans);font-weight:800;text-decoration:none;border-radius:16px;padding:14px 22px;transition:transform .2s var(--ease),box-shadow .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn-sun{background:linear-gradient(180deg,#f7c463,var(--sun));color:var(--petrol-d)!important;box-shadow:0 12px 24px -12px rgba(201,138,23,.9),inset 0 -2px 0 rgba(0,0,0,.08)}
+.btn-ghost{border:1.5px solid rgba(255,255,255,.35);color:#fff!important}
+header.top .btn{padding:9px 16px;border-radius:12px;font-size:14px}
+@media (max-width:760px){header.top nav a:not(.btn){display:none}}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;overflow:hidden;color:#fff;
+  background:radial-gradient(70% 90% at 85% 10%,#16706c 0%,#0b4a49 50%,#052a29 100%);border-radius:0 0 44px 44px}
+.hero::before{content:"";position:absolute;right:-180px;top:-200px;width:720px;height:720px;border-radius:50%;
+  background:repeating-conic-gradient(rgba(240,177,60,.12) 0 6deg,transparent 6deg 18deg);animation:spin 60s linear infinite;
+  -webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%)}
+.hero::after{content:"";position:absolute;right:130px;top:70px;width:120px;height:120px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#ffd77d,var(--sun) 60%,var(--sun-d));box-shadow:0 0 80px 20px rgba(240,177,60,.35)}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding-top:70px;padding-bottom:90px}
+.kicker{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:6px 14px;font-size:13px;font-weight:700;letter-spacing:.3px}
+.kicker i{width:8px;height:8px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px rgba(240,177,60,.25)}
+.hero h1{font-size:clamp(40px,6vw,68px);margin:20px 0 18px}
+.hero h1 .it{color:var(--sun)}
+.hero p.lead{font-size:19px;opacity:.88;max-width:520px;margin:0 0 30px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero small.note{display:block;margin-top:16px;opacity:.65;font-size:13.5px}
+.phones{position:relative;height:560px}
+.phone{position:absolute;width:250px;border-radius:34px;padding:9px;background:#0a1d1d;box-shadow:0 40px 70px -24px rgba(0,0,0,.65),inset 0 0 0 1.5px rgba(255,255,255,.08)}
+.phone img{border-radius:26px;aspect-ratio:390/844;object-fit:cover;width:100%;height:auto}
+.phones .p1{left:6%;top:0;transform:rotate(-4deg);z-index:2}
+.phones .p2{left:44%;top:60px;transform:rotate(5deg)}
+@media (max-width:900px){
+  .hero .wrap{grid-template-columns:1fr;padding-top:46px;padding-bottom:60px}
+  .hero::after{right:24px;top:30px;width:80px;height:80px}
+  .phones{height:470px;max-width:420px;margin:0 auto;width:100%}
+  .phone{width:210px}
+  .phones .p2{left:auto;right:0}
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.hero::before{animation:none}html{scroll-behavior:auto}}
+
+/* ---------- Sezioni ---------- */
+section.sec{padding:90px 0 20px}
+.sec-head{max-width:640px;margin:0 0 40px}
+.sec-head .eyebrow{font-size:12.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--sun-d)}
+.sec-head h2{font-size:clamp(30px,4vw,44px);margin:8px 0 12px}
+.sec-head h2 .it{color:var(--teal)}
+.sec-head p{color:var(--muted);margin:0;font-size:18px}
+
+/* Pagine di calendario con anelli dorati */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+@media (max-width:900px){.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.grid{grid-template-columns:1fr}}
+.page{position:relative;background:var(--card);border-radius:var(--r);padding:34px 24px 24px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.page::before,.page::after{content:"";position:absolute;top:-11px;width:12px;height:24px;border-radius:8px;border:3px solid var(--sun);border-bottom-color:transparent;background:transparent}
+.page::before{left:30%}.page::after{right:30%}
+.page .badge{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:var(--mint);color:var(--petrol);margin-bottom:16px}
+.page.coral .badge{background:var(--coral-l);color:var(--coral)}
+.page.sage .badge{background:var(--sage-l);color:var(--sage)}
+.page.sun .badge{background:var(--sun-l);color:var(--sun-d)}
+@media (prefers-color-scheme:dark){.page .badge{color:var(--sun)}}
+.page h3{font-size:22px;margin-bottom:8px}
+.page p{margin:0;color:var(--muted);font-size:15.5px}
+
+/* Come funziona: biglietti numerati */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
+@media (max-width:900px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.steps{grid-template-columns:1fr}}
+.step{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;position:relative}
+.step::before{content:counter(s);font-family:var(--display);font-weight:900;font-size:46px;line-height:1;color:var(--sun);display:block;margin-bottom:8px}
+.step h3{font-size:19px;margin-bottom:4px}
+.step p{margin:0;color:var(--muted);font-size:15px}
+
+/* Galleria */
+.gallery{display:flex;gap:22px;overflow-x:auto;padding:10px 22px 34px;scroll-snap-type:x mandatory;scrollbar-width:thin;max-width:var(--w);margin:0 auto}
+.gallery figure{margin:0;flex:none;width:230px;scroll-snap-align:start}
+.gallery .phone{position:static;width:100%;box-shadow:0 24px 40px -22px rgba(0,0,0,.5)}
+.gallery figcaption{text-align:center;font-weight:700;font-size:14.5px;margin-top:12px}
+.gallery figcaption span{display:block;font-weight:400;color:var(--muted);font-size:13.5px}
+
+/* Biglietto di download */
+.ticket{display:grid;grid-template-columns:1fr auto;background:var(--petrol);color:#fff;border-radius:28px;overflow:hidden;position:relative;box-shadow:0 30px 60px -28px rgba(6,48,47,.8)}
+.ticket .main{padding:44px 44px 40px}
+.ticket h2{font-size:clamp(30px,4vw,42px);margin-bottom:10px}
+.ticket h2 .it{color:var(--sun)}
+.ticket p{opacity:.85;margin:0 0 26px;max-width:520px}
+.ticket .stub{width:250px;background:var(--sun);color:var(--petrol-d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:30px;border-left:3px dashed rgba(6,48,47,.35);text-align:center}
+.ticket .stub img{width:92px;height:92px;border-radius:22px;box-shadow:0 12px 24px -10px rgba(0,0,0,.4)}
+.ticket .stub b{font-family:var(--display);font-size:24px;margin-top:8px}
+.ticket .stub span{font-size:13px;font-weight:700;opacity:.75}
+.ticket::before,.ticket::after{content:"";position:absolute;right:236px;width:28px;height:28px;border-radius:50%;background:var(--paper)}
+.ticket::before{top:-14px}.ticket::after{bottom:-14px}
+.ticket ol{margin:22px 0 0;padding-left:20px;opacity:.8;font-size:14.5px}
+.ticket ol li{margin:3px 0}
+@media (max-width:760px){.ticket{grid-template-columns:1fr}.ticket .stub{width:auto;border-left:0;border-top:3px dashed rgba(6,48,47,.35)}.ticket::before,.ticket::after{display:none}.ticket .main{padding:32px 26px}}
+
+/* Premium */
+.plans{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+@media (max-width:980px){.plans{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.plans{grid-template-columns:1fr 1fr}}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center}
+.plan h3{font-size:20px}
+.plan .price{font-family:var(--display);font-weight:900;font-size:30px;color:var(--teal);margin:6px 0 2px}
+.plan .price{white-space:nowrap}
+.plan .price small{display:block;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--muted);margin-top:-2px}
+.plan p{margin:0;color:var(--muted);font-size:14px}
+.plan.free{background:var(--sun-l);border-color:transparent}
+.fine{color:var(--muted);font-size:14px;margin-top:14px}
+
+/* FAQ */
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-family:var(--display);font-size:24px;line-height:1;color:var(--sun-d)}
+details[open] summary::after{content:"–"}
+details p{margin:10px 0 0;color:var(--muted)}
+
+/* Piede */
+footer{margin-top:100px;background:var(--petrol-d);color:rgba(255,255,255,.75);padding:44px 0;font-size:14.5px;border-radius:44px 44px 0 0}
+footer .wrap{display:flex;flex-wrap:wrap;gap:20px 40px;justify-content:space-between;align-items:center}
+footer a{color:var(--sun);text-decoration:none}
+footer .links{display:flex;gap:22px;flex-wrap:wrap}
+
+/* Pagina testo (privacy) */
+.doc{max-width:760px;margin:0 auto;padding:60px 22px 0}
+.doc h1{font-size:clamp(34px,5vw,48px);margin-bottom:6px}
+.doc h1 .it{color:var(--teal)}
+.doc .updated{color:var(--muted);margin:0 0 34px}
+.doc h2{font-size:24px;margin:40px 0 10px}
+.doc .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 24px;box-shadow:var(--shadow)}
+.doc .box ul{margin:0;padding-left:20px}
+.doc table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}
+.doc th,.doc td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.doc th{font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+
