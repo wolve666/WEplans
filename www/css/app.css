@@ -74,7 +74,7 @@ nav#nav .t.on{color:var(--coral)}
 nav#nav .t .dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:0;transition:opacity .25s}
 nav#nav .t.on .dot{opacity:1}
 nav#nav .sunbtn{justify-self:center;width:66px;height:66px;margin-top:-30px;border-radius:50%;display:grid;place-items:center;color:var(--ocean-d);
-  background:var(--coral);box-shadow:0 0 0 6px var(--paper),0 14px 26px -10px rgba(239,136,121,.9)}
+  background:var(--coral);box-shadow:0 0 0 6px var(--paper),0 3px 13px 0 rgba(239,136,121,.75)}
 nav#nav .sunbtn svg{width:30px;height:30px;stroke-width:2.4}
 nav#nav .sunlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bot) + 6px);font-size:10.5px;font-weight:800;color:var(--coral)}
 
@@ -276,6 +276,7 @@ nav#nav .sunlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:cal
 /* ---------- Radar ---------- */
 #radarmap{height:44vh;min-height:280px;margin:0 -16px;border-radius:0 0 28px 28px;overflow:hidden;position:relative;z-index:1;background:var(--paper2)}
 #radarmap .leaflet-bottom.leaflet-right{right:18px}
+.maplibregl-map{position:absolute;overflow:hidden}.maplibregl-canvas{position:absolute;left:0;top:0}.maplibregl-control-container{display:none}
 .radar-top{position:absolute;left:0;right:0;padding:0 12px 10px;top:calc(var(--safe-top) + 10px);z-index:500;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .radar-top .opt{box-shadow:var(--shadow);white-space:nowrap;padding:8px 12px;font-size:13px}
 .legend{display:flex;gap:14px;font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 2px 0}

@@ -1,5 +1,9 @@
 # Novità di WE/PLAN/S
 
+## 1.0.1
+- Tasto +: l'alone corallo non viene più tagliato dalla barra di Android.
+- Mappa del Radar Caos: tolta la scritta "API key required". Ora usa OpenFreeMap, gratuita e senza chiave, con i nomi dei posti in italiano.
+
 ## 1.0.0
 - Nuova identità: icona, logo, colori acqua, corallo e oceano, caratteri Plus Jakarta Sans e Inter. L'agenda con la spirale resta.
 - Il tuo WE: uno spazio per la coppia o per il gruppo, con invito via WhatsApp.
