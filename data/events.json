@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T19:01:34.146Z",
+ "updated": "2026-12-29T21:39:09.146Z",
  "from": "2026-12-29",
  "to": "2027-03-14",
  "sources": {
@@ -8,7 +8,8 @@
   "ticketmaster": 0,
   "eventfrog": 0,
   "community": 0,
-  "curated": 59
+  "curated": 59,
+  "manual": 0
  },
  "diag": {
   "swissLeagueRaw": 0
