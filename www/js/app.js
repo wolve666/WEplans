@@ -525,6 +525,7 @@ async function addBaseMap() {
   try {
     if (!window.maplibregl) await script('lib/maplibre-gl.js');
     if (!L.maplibreGL) await script('lib/leaflet-maplibre-gl.js');
+    await new Promise(ok => map.whenReady(ok)); // Leaflet crea lo sfondo solo quando la mappa ha un centro
     const layer = baseMap = L.maplibreGL({ style: MAP_STYLE + (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'liberty') }).addTo(map);
     const gl = layer.getMaplibreMap();
     // Nomi in italiano (Milano, non Milan); se manca l'italiano, il nome del posto
