@@ -3,19 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0b4a49">
+<meta name="theme-color" content="#17343b">
 <meta name="color-scheme" content="light dark">
-<title>WEplans</title>
+<title>WE/PLAN/S</title>
+<link rel="icon" href="img/favicon.png">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div id="splash"><div class="rays"></div><img src="img/icon.webp" alt=""><p>il weekend, senza il caos</p></div>
+<div id="splash"><p>vivi il weekend, salta il caos</p></div>
+<script src="js/logo.js"></script>
+<script>document.getElementById('splash').insertAdjacentHTML('afterbegin', LOGO)</script>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="wire"><stop stop-color="#a86f0c"/><stop offset=".4" stop-color="#ffe19a"/><stop offset="1" stop-color="#c98a17"/></linearGradient></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="wire"><stop stop-color="#c9604f"/><stop offset=".4" stop-color="#ffd3ca"/><stop offset="1" stop-color="#e57767"/></linearGradient></svg>
 
 <div id="app">
   <section class="screen flat" id="s-home"></section>
+  <section class="screen" id="s-we"></section>
   <section class="screen flat" id="s-radar"></section>
   <section class="screen" id="s-strikes"></section>
   <section class="screen" id="s-follow"></section>
@@ -26,12 +30,15 @@
 <section class="layer" id="l-profile"></section>
 <div id="sheet"><div class="box"></div></div>
 <div id="dlg"><div class="box"></div></div>
-<div id="toast"></div>
+<div id="match" role="dialog" aria-label="È un Match!"></div>
+<div id="onb" role="dialog" aria-label="Benvenuto"></div>
+<div id="toast" role="status"></div>
 
 <script src="lib/leaflet.js"></script>
 <script src="js/version.js"></script>
 <script src="js/data.js"></script>
 <script src="js/planner.js"></script>
+<script src="js/we.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
