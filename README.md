@@ -1,8 +1,13 @@
-# WEplans ☀
+# WE/PLAN/S
 
-**Il weekend, senza il caos.** App Android per organizzare i programmi del weekend (e non solo), pensata per relazioni a distanza e gruppi di amici.
+**Vivi il weekend, salta il caos.** App Android per organizzare i programmi del weekend (e non solo), pensata per relazioni a distanza e gruppi di amici.
 
-## Cosa fa (v0.4.0)
+## Cosa fa (v1.0.0)
+- **Il tuo WE**: lo spazio della coppia o del gruppo. L'invito è un link da mandare su WhatsApp.
+- **Plan Swipe e Match**: si propone un'idea, si vota con uno swipe, se ci stanno tutti finisce in agenda.
+- **Flash Poll**: sondaggi veloci a scadenza.
+- **Voto senza app**: il link si apre nel browser e si vota senza registrarsi.
+- **Radar Caos**: semaforo su ogni Plan, con scioperi italiani ed eventi. Treni e strade svizzere non sono ancora collegati.
 - **Pianifica stile Airbnb**: Chi, Dove, Quando, Che mood. Per le coppie a distanza e gli amici sparsi trova la città d'incontro più equa.
 - **Piano armonioso**: un'agenda per giorno (mattina, pomeriggio, sera) senza due tappe uguali di fila, con budget e interessi.
 - **Intorno a te**: la posizione GPS è il punto di partenza; eventi, zone calde e posti tranquilli entro un raggio di 50 km, estendibile da 5 a 500 km.
@@ -24,6 +29,8 @@ La folla è stimata dalla capienza del luogo. Se l'app non ha mai scaricato gli 
 
 ## Struttura
 - `www/`: l'app (HTML, CSS, JS). `js/planner.js` è il motore dei piani, `js/data.js` il catalogo, `js/version.js` la versione.
+- `server/`: il servizio degli inviti e dei voti (Cloudflare Workers + D1). L'indirizzo che usa l'app è uno solo, `WE_API` in `www/js/version.js`. Per spostarlo: [server/README.md](server/README.md).
+- `store/logo/`: logo e icona in SVG e PNG.
 - `android/`: progetto Capacitor. `ApkUpdaterPlugin.java` gestisce gli aggiornamenti interni (APK solo nella cache privata, un file alla volta, cancellato a installazione avvenuta o se il download fallisce).
 - `.github/workflows/build.yml`: build dell'APK. Con i secrets `KEYSTORE_B64` e `KEYSTORE_PASS` firma l'APK e pubblica una Release con `weplans.apk` e `latest.json`.
 

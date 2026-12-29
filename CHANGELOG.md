@@ -1,4 +1,14 @@
-# Novità di WEplans
+# Novità di WE/PLAN/S
+
+## 1.0.0
+- Nuova identità: icona, logo, colori acqua, corallo e oceano, caratteri Plus Jakarta Sans e Inter. L'agenda con la spirale resta.
+- Il tuo WE: uno spazio per la coppia o per il gruppo, con invito via WhatsApp.
+- Plan Swipe: si lancia un'idea, ognuno scorre "Ci sto" o "Passo". Se ci state tutti è un Match e finisce in agenda.
+- Flash Poll: sondaggi a scadenza con conto alla rovescia, vince la maggioranza.
+- Voto dal link anche per chi non ha l'app, senza registrarsi.
+- Radar Caos: semaforo verde, giallo o rosso su ogni Plan, con scioperi ed eventi affollati nel giorno e nel posto scelti.
+- Carnevali ed eventi di gennaio e febbraio in Ticino e nel Nord Italia.
+- Tema scuro: ciò che è selezionato si distingue meglio.
 
 ## 0.5.0
 - Agenda rifatta: una vera rilegatura a spirale, con i fori nella pagina, su Home e Piano, identica in tema chiaro e scuro.

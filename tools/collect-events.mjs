@@ -32,8 +32,9 @@ const nearCity = (lat, lng) => { const n = CITIES.map(([id, la, lo]) => ({ id, k
 const crowdOf = people => people >= 30000 ? 5 : people >= 10000 ? 4 : people >= 2000 ? 3 : people >= 300 ? 2 : 1;
 const radiusOf = people => Math.round(Math.min(2.5, Math.max(0.2, 0.3 + people / 30000)) * 10) / 10;
 function ev(o) {
-  const people = o.people || 500;
-  return { city: nearCity(o.lat, o.lng), crowd: crowdOf(people), radius: radiusOf(people), artist: '', link: '', ...o, people };
+  // folla sconosciuta: chi inserisce l'evento a mano dà solo crowd (1-5), senza inventare un numero di persone
+  const people = o.people || (o.crowd ? null : 500), n = people || 500;
+  return { city: nearCity(o.lat, o.lng), crowd: crowdOf(n), radius: radiusOf(n), artist: '', link: '', ...o, people };
 }
 
 /* ---------- 1. Serie A ---------- */
@@ -307,7 +308,7 @@ async function umbria() {
 async function curated() {
   try {
     const list = JSON.parse(await readFile(new URL('../data/curated.json', import.meta.url), 'utf8')).events || [];
-    return list.filter(e => e.date >= from && e.date <= to).map(e => ev({ source: 'WEplans', ...e }));
+    return list.filter(e => e.date >= from && e.date <= to).map(e => ev({ source: 'WE/PLAN/S', id: `cu-${e.date}-${e.title}`.toLowerCase().normalize('NFD').replace(/[^a-z0-9-]+/g, ''), ...e }));
   } catch (e) { return []; }
 }
 

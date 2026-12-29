@@ -5,6 +5,9 @@ on:
     branches: [main]
     tags: ['v*']
     paths-ignore: ['data/**', 'tools/**', '.github/workflows/events.yml', '*.md']
+  # Sulle pull request compila soltanto un APK di prova: niente firma, niente Release
+  pull_request:
+    paths-ignore: ['data/**', 'tools/**', '.github/workflows/events.yml', '*.md']
   workflow_dispatch:
 
 permissions:
@@ -23,6 +26,7 @@ jobs:
       - run: npx cap sync android
       - name: Keystore
         id: ks
+        if: github.event_name != 'pull_request'
         env:
           KS: ${{ secrets.KEYSTORE_B64 }}
           KP: ${{ secrets.KEYSTORE_PASS }}
@@ -50,7 +54,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "weplans-$V.apk"
           cp "weplans-$V.apk" weplans.apk
           python3 -c "import json,sys;print(json.dumps({'version':sys.argv[1],'apk':'https://github.com/${{ github.repository }}/releases/latest/download/weplans.apk','notes':sys.argv[2]}))" "$V" "$NOTES" > latest.json
-          gh release create "v$V" "weplans-$V.apk" weplans.apk latest.json --target "$GITHUB_SHA" --title "WEplans $V" --notes "$NOTES"
+          gh release create "v$V" "weplans-$V.apk" weplans.apk latest.json --target "$GITHUB_SHA" --title "WE/PLAN/S $V" --notes "$NOTES"
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4

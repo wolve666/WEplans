@@ -40,6 +40,8 @@ const MOODS = [
 const SLOTS = [{ id: 'mattina', e: '🌅', l: 'Mattina' }, { id: 'pomeriggio', e: '🌤️', l: 'Pomeriggio' }, { id: 'sera', e: '🌙', l: 'Sera' }];
 
 const city = id => CITIES.find(c => c.id === id);
+/** Meta qualsiasi: città del catalogo oppure località in più (senza luoghi consigliati). */
+const spot = id => city(id) || TOWNS.find(t => t.id === id);
 
 function km(a, b, c, d) {
   const r = 6371, t = x => x * Math.PI / 180;
@@ -183,6 +185,42 @@ function strikesFor(list, from, to, cities) {
       : `Finisce il giorno prima della partenza: dal ${fmtDay(D.add(s.end, 1))} si viaggia regolari.` }));
 }
 
+/* ---------- Radar Caos: il semaforo ---------- */
+const TRANSPORT = /ferrov|pubblico locale|aereo|trasport|marittimo|general|pluri/i;
+const LEVELS = { ok: { l: 'Via libera', c: 'green' }, warn: { l: 'Occhio', c: 'amber' }, stop: { l: 'Caos in vista', c: 'red' }, unk: { l: 'Da verificare', c: 'grey' } };
+/**
+ * Incrocia data + meta con scioperi ed eventi affollati.
+ * where = { lat, lng, region?, country?, name? } · strikes = null se il calendario non è ancora stato letto.
+ * Restituisce { level, why: [{ k, level, text, ev? }], text }.
+ * "Via libera" solo se le fonti sono state davvero controllate per quella data: altrimenti "Da verificare".
+ */
+function chaos(where, date, strikes, until) {
+  const why = [];
+  if (!where || !Number.isFinite(where.lat) || !Number.isFinite(where.lng) || !date) return { level: 'unk', why, text: 'Aggiungi data e luogo per il controllo.' };
+  const near = [...CITIES, ...TOWNS].map(c => ({ c, km: km(where.lat, where.lng, c.lat, c.lng) })).sort((a, b) => a.km - b.km)[0], country = where.country || near.c.country, region = (where.region || near.c.region).toLowerCase();
+  let unknown = '';
+  if (country === 'IT') {
+    if (!strikes) unknown = 'Scioperi non ancora controllati.';
+    else strikes.filter(s => s.start <= date && s.end >= date && TRANSPORT.test(s.sector)).forEach(s => {
+      const nat = /nazionale/i.test(s.relevance) || /italia/i.test(s.region);
+      if (nat || s.region.toLowerCase().includes(region)) why.push({ k: 'strike', level: nat ? 'stop' : 'warn', text: `Sciopero ${s.sector.toLowerCase()}${nat ? ' nazionale' : ` in ${s.region}`}` });
+    });
+  }
+  if (usingDemo()) unknown = 'Eventi non ancora scaricati.';
+  else {
+    eventsNear(where.lat, where.lng, 15, date).filter(isHot).forEach(e => {
+      const close = e.km <= Math.max(2, e.radius * 1.5);
+      why.push({ k: 'event', level: close && (e.people >= 30000 || e.crowd >= 5) ? 'stop' : 'warn', text: `${e.title}${e.venue ? ', ' + e.venue : ''}${hasHour(e) ? ` (ore ${e.hour})` : ''}`, ev: e.id });
+    });
+    if (until && date > until && !why.length) unknown = 'Data lontana: gli eventi arrivano più avanti.';
+  }
+  why.sort((a, b) => (b.level === 'stop') - (a.level === 'stop'));
+  const level = why.some(w => w.level === 'stop') ? 'stop' : why.length ? 'warn' : unknown ? 'unk' : 'ok';
+  const text = why.length ? why.slice(0, 2).map(w => w.text).join(' · ') + (why.length > 2 ? ` e altri ${why.length - 2}` : '')
+    : unknown || (country === 'CH' ? 'Nessun grande evento in zona. Treni e strade svizzere non ancora collegati.' : 'Nessuno sciopero dei trasporti e nessun grande evento in zona.');
+  return { level, why, text };
+}
+
 const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const MESI_L = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const GG = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
@@ -209,4 +247,4 @@ function parseStrikes(xml) {
   }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
 }
 
-if (typeof module !== 'undefined') module.exports = { D, buildPlan, hotspots, meetingCity, parseStrikes, strikesFor, km, eventsNear, hotspotsNear, geoPoint };
+if (typeof module !== 'undefined') module.exports = { chaos, D, buildPlan, hotspots, meetingCity, parseStrikes, strikesFor, km, eventsNear, hotspotsNear, geoPoint };

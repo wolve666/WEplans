@@ -1,0 +1,13 @@
+# Servizio inviti e voti di WE/PLAN/S (Cloudflare Workers + D1, piano gratuito).
+# Per spostarlo su un altro account: vedi README.md in questa cartella.
+name = "weplans"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["17 3 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "weplans"
+database_id = "1620795b-3d18-4d24-8269-8dba6cf6890a"
