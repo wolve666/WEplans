@@ -61,3 +61,18 @@ jobs:
         with:
           name: weplans-apk
           path: android/app/build/outputs/apk/*/*.apk
+
+  # Solo sulle pull request: apre il Radar in Chrome e controlla che la mappa vera si disegni senza chiavi
+  mappa:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save --ignore-scripts playwright-core@1
+      - run: node tools/check-map.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mappa, path: 'mappa-*.png' }
