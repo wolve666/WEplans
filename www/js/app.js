@@ -514,7 +514,26 @@ function openEvent(e) {
 }
 
 /* ---------- Radar ---------- */
-let map = null, mapLayer = null;
+let map = null, mapLayer = null, baseMap = null;
+// Sfondo della mappa: OpenFreeMap (dati OpenStreetMap), gratis e senza chiave.
+// MapLibre pesa 1 MB: si carica solo quando si apre il Radar. Se manca la rete restano i segnaposto e si riprova alla prossima apertura.
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/';
+const script = src => new Promise((ok, ko) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = ko; document.head.append(e); });
+async function addBaseMap() {
+  if (baseMap) return;
+  baseMap = true;
+  try {
+    if (!window.maplibregl) await script('lib/maplibre-gl.js');
+    if (!L.maplibreGL) await script('lib/leaflet-maplibre-gl.js');
+    const layer = baseMap = L.maplibreGL({ style: MAP_STYLE + (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'liberty') }).addTo(map);
+    const gl = layer.getMaplibreMap();
+    // Nomi in italiano (Milano, non Milan); se manca l'italiano, il nome del posto
+    gl.once('style.load', () => gl.getStyle().layers.forEach(l => {
+      if (l.type === 'symbol' && /name/.test(JSON.stringify(l.layout && l.layout['text-field'] || ''))) gl.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:it'], ['get', 'name:latin'], ['get', 'name']]);
+    }));
+    gl.on('error', () => { if (baseMap === layer && !gl.getStyle()) { baseMap = null; setTimeout(() => layer.remove()); } });
+  } catch (e) { baseMap = null; console.warn('Mappa non disponibile', e); }
+}
 const seg = on => `<div class="seg" role="tablist">${[['radar', 'Folla ed eventi'], ['strikes', 'Scioperi']].map(([k, l]) => `<button role="tab" aria-selected="${k === on}" class="${k === on ? 'on' : ''}" data-seg="${k}">${l}</button>`).join('')}</div>`;
 const bindSeg = root => $$('[data-seg]', root).forEach(b => b.onclick = () => showTab(b.dataset.seg));
 function renderRadar() { keepRows($('#s-radar'), drawRadar); }
@@ -531,10 +550,9 @@ function drawRadar() {
   if (!$('#radarmap', s)) {
     s.innerHTML = `<div id="radarmap"></div><div class="radar-top scrollx" id="rcity"></div>${seg('radar')}<div id="rbody"></div>`;
     map = L.map('radarmap', { zoomControl: false, attributionControl: true });
-    const style = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark_all' : 'rastertiles/voyager';
-    L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map);
     mapLayer = L.layerGroup().addTo(map);
   }
+  addBaseMap();
   bindSeg(s);
   $('#rcity', s).innerHTML = nearChip('data-rc', AR.near) + (AR.near ? radiusChip() : '') + cityChips('data-rc', AR);
   $$('[data-rc]', s).forEach(b => b.onclick = async () => { if (b.dataset.rc === 'near') { if (await pickNear()) renderRadar(); return; } R.city = b.dataset.rc; store.set('home', R.city); renderRadar(); });

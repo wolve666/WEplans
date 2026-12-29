@@ -276,6 +276,7 @@ nav#nav .sunlbl{position:absolute;left:50%;transform:translateX(-50%);bottom:cal
 /* ---------- Radar ---------- */
 #radarmap{height:44vh;min-height:280px;margin:0 -16px;border-radius:0 0 28px 28px;overflow:hidden;position:relative;z-index:1;background:var(--paper2)}
 #radarmap .leaflet-bottom.leaflet-right{right:18px}
+.maplibregl-map{position:absolute;overflow:hidden}.maplibregl-canvas{position:absolute;left:0;top:0}.maplibregl-control-container{display:none}
 .radar-top{position:absolute;left:0;right:0;padding:0 12px 10px;top:calc(var(--safe-top) + 10px);z-index:500;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .radar-top .opt{box-shadow:var(--shadow);white-space:nowrap;padding:8px 12px;font-size:13px}
 .legend{display:flex;gap:14px;font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 2px 0}
