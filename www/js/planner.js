@@ -61,7 +61,7 @@ function allEvents() {
 }
 /** Orario leggibile: alcune fonti non lo danno ancora (es. partite non ancora programmate). */
 const hasHour = e => e.hour != null && e.hour !== '';
-const hr = e => hasHour(e) ? `ore ${e.hour}` : 'orario da definire';
+const hr = e => hasHour(e) ? `ore ${e.time || e.hour}` : 'orario da definire';
 const cityName = e => (e.city && city(e.city) ? city(e.city).name : e.cityName) || '';
 
 /** "Dove c'è casino": eventi con grande afflusso. */
@@ -210,7 +210,7 @@ function chaos(where, date, strikes, until) {
   else {
     eventsNear(where.lat, where.lng, 15, date).filter(isHot).forEach(e => {
       const close = e.km <= Math.max(2, e.radius * 1.5);
-      why.push({ k: 'event', level: close && (e.people >= 30000 || e.crowd >= 5) ? 'stop' : 'warn', text: `${e.title}${e.venue ? ', ' + e.venue : ''}${hasHour(e) ? ` (ore ${e.hour})` : ''}`, ev: e.id });
+      why.push({ k: 'event', level: close && (e.people >= 30000 || e.crowd >= 5) ? 'stop' : 'warn', text: `${e.title}${e.venue ? ', ' + e.venue : ''}${hasHour(e) ? ` (${hr(e)})` : ''}`, ev: e.id });
     });
     if (until && date > until && !why.length) unknown = 'Data lontana: gli eventi arrivano più avanti.';
   }
