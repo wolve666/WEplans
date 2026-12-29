@@ -18,7 +18,6 @@ const W = path.join(__dirname, '../www'), T = { '.html': 'text/html', '.js': 'te
     await p.waitForTimeout(1500);
     const info = await p.evaluate(() => { const g = baseMap && baseMap.getMaplibreMap && baseMap.getMaplibreMap(); if (!g) return { errore: 'sfondo assente' }; return { oggetti: g.queryRenderedFeatures().length, nomi: [...new Set(g.queryRenderedFeatures().filter(f => f.layer.type === 'symbol').map(f => f.properties['name:it'] || f.properties.name).filter(Boolean))].slice(0, 8), crediti: document.querySelector('.leaflet-control-attribution').textContent }; });
     await p.screenshot({ path: `mappa-${colorScheme}.png` });
-    if (process.env.FOTO) console.log('FOTO', colorScheme, (await p.screenshot({ type: 'jpeg', quality: 45, clip: { x: 0, y: 0, width: 393, height: 375 } })).toString('base64'));
     console.log(colorScheme, ok ? 'caricata' : 'NON caricata', JSON.stringify(info), bad);
     if (!ok || !info.oggetti || bad.length) ko = 1;
   }

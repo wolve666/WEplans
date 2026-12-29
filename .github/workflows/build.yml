@@ -73,7 +73,6 @@ jobs:
         with: { node-version: 22 }
       - run: npm i --no-save --ignore-scripts playwright-core@1
       - run: node tools/check-map.cjs
-        env: { FOTO: 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: mappa, path: 'mappa-*.png' }
