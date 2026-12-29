@@ -1,5 +1,6 @@
 // WE/PLAN/S: servizio per inviti "guest-first" e voti condivisi (Cloudflare Workers + D1).
 // Chi ha il link di uno spazio o di un Plan entra senza registrarsi: gli id sono segreti casuali di 128 bit.
+import { eventsApi, eventsPage } from './eventi.js';
 const APK = 'https://github.com/wolve666/WEplans/releases/latest/download/weplans.apk';
 const OG = 'https://raw.githubusercontent.com/wolve666/WEplans/main/store/og.png'; // anteprima WhatsApp 1200x630
 const MAX = { members: 20, items: 200, ops: 60, body: 40000, data: 2500 };
@@ -124,7 +125,7 @@ async function api(req, db, p) {
     }
     return json(await state(db, it.space));
   }
-  throw new Bad('non trovato', 404);
+  return eventsApi(req, db, p, { json, need, str, num, body });
 }
 
 /* ---------- Pagine per chi apre il link da WhatsApp ---------- */
@@ -148,10 +149,10 @@ const LOGO = `<svg class="logo" viewBox="64 58 442 209" role="img" aria-label="W
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'], GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 const day = s => { if (!s) return ''; const d = new Date(s + 'T12:00:00Z'); return `${GG[d.getUTCDay()]} ${d.getUTCDate()} ${MESI[d.getUTCMonth()]}`; };
 const LV = { ok: 'Via libera', warn: 'Occhio', stop: 'Caos in vista', unk: 'Da verificare' };
-function page({ title, desc, body, script = '' }) {
+function page({ title, desc, body, script = '', css = '', icon = 'data:,', csp = {}, referrer = 'no-referrer' }) {
   const n = crypto.randomUUID().replace(/-/g, '');
-  return new Response(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#17343b"><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="WE/PLAN/S"><meta property="og:image" content="${OG}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><link rel="icon" href="data:,"><style nonce="${n}">${CSS}</style></head><body>${body}${script ? `<script nonce="${n}">${script}</script>` : ''}</body></html>`,
-    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-security-policy': `default-src 'none'; style-src 'nonce-${n}'; script-src 'nonce-${n}'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` } });
+  return new Response(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#17343b"><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="WE/PLAN/S"><meta property="og:image" content="${OG}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><link rel="icon" href="${icon}"><style nonce="${n}">${CSS}${css}</style></head><body>${body}${script ? `<script nonce="${n}">${script}</script>` : ''}</body></html>`,
+    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': referrer, 'x-content-type-options': 'nosniff', 'content-security-policy': `default-src 'none'; style-src 'nonce-${n}'; script-src 'nonce-${n}'; connect-src ${csp.connect || "'self'"}; img-src data: ${csp.img || ''}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` } });
 }
 const appBox = path => `<div class="card app"><p>Con l'app proponete, votate con uno swipe e il Radar Caos vi avvisa di scioperi ed eventi. Per ora è una versione di prova per Android.</p><a class="btn" href="intent://${path}#Intent;scheme=weplans;package=app.weplans;S.browser_fallback_url=${encodeURIComponent(APK)};end">Apri in WE/PLAN/S</a><p class="dl"><a href="${APK}">Scarica l'app per Android</a></p></div>`;
 const head = p => `<header>${LOGO}<p>${p}</p></header>`;
@@ -197,6 +198,7 @@ async function pages(url, db, p) {
     const s = await state(db, p[1]); if (!s) return gone();
     return page({ title: `Entra in "${s.name}" su WE/PLAN/S`, desc: 'Decidiamo il weekend con uno swipe, senza caos.', body: head('Ti hanno invitato nel loro WE') + `<main><div class="card"><div class="e">${s.kind === 'couple' ? '💞' : '🎉'}</div><h1>${esc(s.name)}</h1><p class="m">Ci sono già: ${esc(s.members.map(m => m.name).join(', '))}</p></div>${appBox('w/' + p[1])}</main>` });
   }
+  if (p[0] === 'eventi' && !p[1]) return eventsPage(page, head);
   if (!p[0]) return page({ title: 'WE/PLAN/S', desc: 'Vivi il weekend, salta il caos.', body: head('Vivi il weekend, salta il caos.') + `<main><div class="card"><h1>Decidete con uno swipe</h1><p class="m">L'app per coppie e gruppi che trasforma le idee in piani e ti avvisa di scioperi ed eventi affollati.</p><p><a class="btn yes" href="${APK}">Scarica per Android</a></p></div></main>` });
   return gone();
 }

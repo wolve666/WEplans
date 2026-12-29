@@ -9,6 +9,7 @@
 //  5. Segnalazioni della community: issue GitHub con etichetta "approvato"
 //  6. Open data regionali (Umbria, eventi e manifestazioni)
 //  7. data/curated.json: eventi inseriti a mano (fiere, maratone, cortei annunciati...)
+//  8. Pagina privata /eventi del servizio (server/eventi.js). Con --solo-manuali aggiorna soltanto questi: gira ogni ora.
 import { readFile, writeFile } from 'node:fs/promises';
 const UA = { 'User-Agent': 'WEplans-events-collector (github.com/wolve666/WEplans)' };
 
@@ -312,9 +313,45 @@ async function curated() {
   } catch (e) { return []; }
 }
 
+/* ---------- 8. Eventi inseriti dalla pagina privata /eventi ---------- */
+const OUT = new URL('../data/events.json', import.meta.url);
+const isManual = e => String(e.id).startsWith('mn-');
+let previous = null;
+try { previous = JSON.parse(await readFile(OUT, 'utf8')); } catch (e) {}
+async function fetchManual() {
+  const base = process.env.WE_API || /WE_API = '([^']+)'/.exec(await readFile(new URL('../www/js/version.js', import.meta.url), 'utf8'))[1];
+  const r = await fetch(base + '/api/events', { headers: UA });
+  if (!r.ok) throw new Error('servizio ' + r.status);
+  const out = [];
+  // l'app ragiona a giorni: un evento di più giorni diventa una riga per ogni giorno
+  for (const { id, end, time, ...e } of (await r.json()).events)
+    for (let d = e.date; d <= end; d = iso(new Date(Date.parse(d) + 86400000)))
+      if (d >= from && d <= to) out.push(ev({ ...e, id: `mn-${id}-${d}`, zone: e.cityName, date: d, hour: time ? +time.slice(0, 2) : null, ...(time ? { time } : {}), source: 'WE/PLAN/S' }));
+  return out;
+}
+async function manual() {
+  // se il servizio non risponde restano gli eventi di prima: non devono sparire dall'app
+  try { return await fetchManual(); }
+  catch (e) { diag.manual = 'errore: ' + e.message; return ((previous && previous.events) || []).filter(x => isManual(x) && x.date >= from); }
+}
+const byTime = (a, b) => a.date.localeCompare(b.date) || (a.hour ?? 99) - (b.hour ?? 99);
+const sameKey = e => `${e.date}|${e.venue}|${e.title}`.toLowerCase();
+
+if (process.argv.includes('--solo-manuali')) {
+  if (!previous) throw new Error('data/events.json mancante: serve prima il giro completo');
+  const fresh = await fetchManual(), others = previous.events.filter(e => !isManual(e)), known = new Set(others.map(sameKey));
+  const next = fresh.filter(e => !known.has(sameKey(e))).sort(byTime);
+  if (JSON.stringify(next) === JSON.stringify(previous.events.filter(isManual))) console.log('Nessuna novità dalla pagina eventi');
+  else {
+    await writeFile(OUT, JSON.stringify({ ...previous, updated: new Date().toISOString(), sources: { ...previous.sources, manual: next.length }, events: [...others, ...next].sort(byTime) }, null, 1) + '\n');
+    console.log('Eventi inseriti a mano:', next.length);
+  }
+  process.exit(0);
+}
+
 const all = [], report = {};
 // umbria(): pronto ma il server della Regione rifiuta le connessioni da GitHub (dic 2026), quindi è spento
-const sources = { serieA, swissLeague, ticketmaster, eventfrog, community, curated };
+const sources = { serieA, swissLeague, ticketmaster, eventfrog, community, curated, manual };
 for (const [name, fn] of Object.entries(sources)) {
   try { const r = await fn(); all.push(...r); report[name] = r.length; }
   catch (e) { report[name] = 'errore: ' + e.message; }
@@ -322,8 +359,8 @@ for (const [name, fn] of Object.entries(sources)) {
 // stesso luogo, stesso giorno, stesso titolo: un solo evento
 const seen = new Set();
 const events = all.filter(e => e.date && Number.isFinite(e.lat) && Number.isFinite(e.lng))
-  .filter(e => { const k = `${e.date}|${e.venue}|${e.title}`.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
-  .sort((a, b) => a.date.localeCompare(b.date) || (a.hour ?? 99) - (b.hour ?? 99));
+  .filter(e => { const k = sameKey(e); if (seen.has(k)) return false; seen.add(k); return true; })
+  .sort(byTime);
 await writeFile(GEO_FILE, JSON.stringify(geoCache) + '\n');
-await writeFile(new URL('../data/events.json', import.meta.url), JSON.stringify({ updated: new Date().toISOString(), from, to, sources: report, diag, events }, null, 1) + '\n');
+await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), from, to, sources: report, diag, events }, null, 1) + '\n');
 console.log('Eventi scritti:', events.length, report);

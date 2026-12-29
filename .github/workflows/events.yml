@@ -5,6 +5,7 @@ name: Aggiorna eventi
 on:
   schedule:
     - cron: '0 4 * * *'
+    - cron: '23 * * * *'   # ogni ora solo gli eventi inseriti dalla pagina /eventi
   workflow_dispatch:
   issues:
     types: [labeled, unlabeled, edited]   # approvi una segnalazione -> l'evento entra subito
@@ -30,7 +31,7 @@ jobs:
           TM_API_KEY: ${{ secrets.TM_API_KEY }}
           EVENTFROG_API_KEY: ${{ secrets.EVENTFROG_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: node tools/collect-events.mjs
+        run: node tools/collect-events.mjs ${{ github.event.schedule == '23 * * * *' && '--solo-manuali' || '' }}
       - name: Salva se cambiato
         run: |
           git config user.name "weplans-bot"

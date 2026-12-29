@@ -190,7 +190,7 @@ function hotCard(h) {
 }
 function ticket(e, actions = '', tag = '') {
   const d = D.parse(e.date);
-  const info = [e.venue, hasHour(e) && 'ore ' + e.hour, cityName(e)].filter(Boolean).join(' · ');
+  const info = [e.venue, hasHour(e) && hr(e), cityName(e)].filter(Boolean).join(' · ');
   return `<div class="ticket ${e.crowd >= 4 ? 'loud' : ''}"><div class="stub"><span>${GG[d.getDay()]}</span><b>${d.getDate()}</b><span>${MESI[d.getMonth()]}</span></div>
     <div class="body"><h4>${esc(e.title)}</h4><p>${esc(info)}</p>
     <div class="meta" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${tag}${e.crowd ? `<span class="chip ${e.crowd >= 4 ? 'red' : 'green'}">${crowdTxt(e.crowd)}</span>` : ''}${e.km != null ? `<span class="chip teal">📍 ${kmTxt(e.km)}</span>` : ''}${e.demo ? '<span class="chip demo">DEMO</span>' : ''}</div>
@@ -509,7 +509,7 @@ function openEvent(e) {
     ${e.source ? `<p class="muted" style="font-size:12px;margin-top:12px">Fonte: ${esc(e.source)}${e.people ? ' · folla stimata dalla capienza' : ''}</p>` : ''}`);
   bindCommon($('#sheet .box'));
   $('#esave').onclick = () => saveEvent(e);
-  $('#eprop').onclick = () => proposePlan({ emoji: (CAT[e.cat] || {}).e || '🎟️', title: e.title.slice(0, 90), date: e.date, time: hasHour(e) && Number.isInteger(+e.hour) ? String(e.hour).padStart(2, '0') + ':00' : '', place: [e.venue, cityName(e)].filter(Boolean).join(', '), spot: e.city || '', lat: e.lat, lng: e.lng });
+  $('#eprop').onclick = () => proposePlan({ emoji: (CAT[e.cat] || {}).e || '🎟️', title: e.title.slice(0, 90), date: e.date, time: e.time || (hasHour(e) && Number.isInteger(+e.hour) ? String(e.hour).padStart(2, '0') + ':00' : ''), place: [e.venue, cityName(e)].filter(Boolean).join(', '), spot: e.city || '', lat: e.lat, lng: e.lng });
   const el = $('#elink'); if (el) el.onclick = () => openExternal(e.link);
 }
 
@@ -721,7 +721,7 @@ function renderFollow() {
 function tellFriends(e) {
   if (!e) return;
   const c = city(e.city);
-  share(`Ehi! ${fmtDay(e.date)}${hasHour(e) ? ' alle ' + e.hour : ''} c'è «${e.title}»${e.venue ? ' a ' + e.venue : ''}${c ? ', ' + c.name : ''}. Vieni? 🎶${e.link ? '\n' + e.link : ''}\n\n(organizzato con WE/PLAN/S)`, e.title);
+  share(`Ehi! ${fmtDay(e.date)}${hasHour(e) ? ' alle ' + (e.time || e.hour) : ''} c'è «${e.title}»${e.venue ? ' a ' + e.venue : ''}${c ? ', ' + c.name : ''}. Vieni? 🎶${e.link ? '\n' + e.link : ''}\n\n(organizzato con WE/PLAN/S)`, e.title);
 }
 function addEventSheet() {
   const t = D.today();
@@ -765,7 +765,7 @@ async function scheduleReminder(e) {
     if (p.display !== 'granted') return false;
     const when = D.parse(D.add(e.date, -1)); when.setHours(18, 0, 0, 0);
     const at = when > new Date() ? when : new Date(Date.now() + 60 * 1000);
-    await N.schedule({ notifications: [{ id: e.nid, title: `${e.date === D.today() ? 'Oggi' : 'Domani'}: ${e.title}`, body: [e.venue, hasHour(e) && 'ore ' + e.hour, 'aprilo in WE/PLAN/S'].filter(Boolean).join(' · '), schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_weplans', iconColor: '#EF8879' }] });
+    await N.schedule({ notifications: [{ id: e.nid, title: `${e.date === D.today() ? 'Oggi' : 'Domani'}: ${e.title}`, body: [e.venue, hasHour(e) && hr(e), 'aprilo in WE/PLAN/S'].filter(Boolean).join(' · '), schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_weplans', iconColor: '#EF8879' }] });
     return true;
   } catch (err) { return false; }
 }

@@ -5,3 +5,7 @@ CREATE TABLE IF NOT EXISTS item (id TEXT PRIMARY KEY, space TEXT NOT NULL REFERE
 CREATE INDEX IF NOT EXISTS item_space ON item(space);
 CREATE TABLE IF NOT EXISTS vote (item TEXT NOT NULL REFERENCES item(id) ON DELETE CASCADE, member TEXT NOT NULL, val INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (item, member));
 CREATE INDEX IF NOT EXISTS space_seen ON space(seen);
+-- Eventi inseriti a mano dalla pagina privata /eventi (until = ultimo giorno) e impronta della chiave di accesso.
+CREATE TABLE IF NOT EXISTS event (id TEXT PRIMARY KEY, data TEXT NOT NULL, until TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS event_until ON event(until);
+CREATE TABLE IF NOT EXISTS setting (id TEXT PRIMARY KEY, val TEXT NOT NULL);
