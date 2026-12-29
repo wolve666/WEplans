@@ -1,6 +1,7 @@
 # Novità di WE/PLAN/S
 
 ## 1.0.1
+- Tasto +: l'alone corallo non viene più tagliato dalla barra di Android.
 - Mappa del Radar Caos: tolta la scritta "API key required". Ora usa OpenFreeMap, gratuita e senza chiave, con i nomi dei posti in italiano.
 
 ## 1.0.0
