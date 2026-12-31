@@ -90,13 +90,21 @@ const backBtn = () => `<button class="back tap" data-back aria-label="Indietro">
 /* ---------- Toast, dialog, foglio, livelli ---------- */
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
-function dialog(html) {
+function dialog(html, onClose) {
   const d = $('#dlg'); d.querySelector('.box').innerHTML = html; d.classList.add('on');
-  const close = () => { popBack(close); d.classList.remove('on'); };
+  const close = () => { popBack(close); d.classList.remove('on'); onClose && onClose(); };
   pushBack(close);
   d.onclick = e => { if (e.target === d) close(); };
   $$('[data-back]', d).forEach(b => b.onclick = close);
   return { d, close };
+}
+/** Chiede conferma prima di togliere qualcosa che non si può recuperare. */
+function confirmDel(title, text) {
+  return new Promise(res => {
+    let yes = false;
+    const { d, close } = dialog(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="btns"><button class="btn ghost tap" data-back>Annulla</button><button class="btn danger tap" id="cyes">Elimina</button></div>`, () => res(yes));
+    $('#cyes', d).onclick = () => { yes = true; close(); };
+  });
 }
 // I fogli si possono aprire uno sopra l'altro (evento -> luogo): "indietro" riporta al precedente.
 const GRAB = '<div class="grab"></div>';
@@ -183,9 +191,9 @@ function placeCard(p, extra = '', cls = '') {
 }
 function hotCard(h) {
   return `<button class="hot tap" data-hot="${h.id}">
-    <div class="pulse"></div><small>${fmtDay(h.date)} · ${hr(h)}</small>
+    <div class="pulse"></div><small>${fmtDay(h.date)}${hasHour(h) ? ' · ' + hr(h) : ''}</small>
     <h4>${esc(h.venue)}</h4><p>${esc(h.title)}${h.artist ? ' · ' + esc(h.artist) : ''}</p>
-    <p style="margin-top:6px;font-weight:700">${people(h.people)} · evita ~${h.radius} km intorno</p>${h.km != null ? `<p style="margin-top:2px;opacity:.85">📍 a ${kmTxt(h.km)} da te · ${esc(cityName(h))}</p>` : ''}
+    <p style="margin-top:6px;font-weight:700">${people(h.people)} · evita ~${dec(h.radius)} km intorno</p>${h.km != null ? `<p style="margin-top:2px">📍 a ${kmTxt(h.km)} da te · ${esc(cityName(h))}</p>` : ''}
     <div class="meter">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= h.crowd ? 'f' : ''}"></i>`).join('')}</div></button>`;
 }
 function ticket(e, actions = '', tag = '') {
@@ -198,7 +206,7 @@ function ticket(e, actions = '', tag = '') {
 }
 
 /* ---------- Navigazione ---------- */
-const TABS = [['home', 'home', 'Home'], ['we', 'people', 'Il tuo WE'], null, ['radar', 'radar', 'Radar Caos'], ['follow', 'heart', 'Seguiti']];
+const TABS = [['home', 'home', 'Home'], ['we', 'people', 'Il tuo WE'], null, ['radar', 'radar', 'Radar'], ['follow', 'heart', 'Seguiti']];
 function renderNav() {
   $('#nav').innerHTML = `<div class="row">${TABS.map(t => t ? `<button class="t tap ${state.tab === t[0] || (t[0] === 'radar' && state.tab === 'strikes') ? 'on' : ''}" data-tab="${t[0]}">${ic(t[1])}${t[2]}<span class="dot"></span></button>`
     : `<button class="sunbtn tap" id="plan-btn" aria-label="Lancia un Plan">${ic('plus')}</button>`).join('')}</div>`;
@@ -253,14 +261,15 @@ async function pickNear() {
   if (!state.geo && !(await locate(true))) return false;
   state.radar.city = 'near'; store.set('home', 'near'); return true;
 }
-const kmTxt = k => k < 1 ? `${Math.round(k * 1000)} m` : `${k < 10 ? k.toFixed(1) : Math.round(k)} km`;
+const dec = n => String(Math.round(n * 10) / 10).replace('.', ','); // 0,8 e non 0.8
+const kmTxt = k => k < 1 ? `${Math.round(k * 1000)} m` : `${k < 10 ? dec(k) : Math.round(k)} km`;
 const RADII = [10, 25, 50, 100, 200, 300, 500];
 const cityChips = (attr, a) => [...CITIES, ...TOWNS].map(c => `<button class="opt tap ${areaOn(c.id, a) ? 'on' : ''}" ${attr}="${c.id}">${c.name}</button>`).join('');
 function openRadius(after) {
   let r = state.radius;
   const html = () => `<h2 class="wq">Quanto <i>lontano</i> guardiamo?</h2><p class="wsub">Eventi, zone calde e posti tranquilli entro questa distanza da te.</p>
     <div style="text-align:center;margin:6px 0 10px"><span class="disp" style="font-size:54px;font-weight:900;color:var(--ocean)" id="rv">${r}</span><span class="disp" style="font-size:22px"> km</span></div>
-    <input type="range" class="range" id="rr" min="5" max="500" step="5" value="${r}">
+    <input type="range" class="range" id="rr" aria-label="Raggio in chilometri" min="5" max="500" step="5" value="${r}">
     <div class="chips" style="margin-top:14px;justify-content:center">${RADII.map(x => `<button class="opt sunny tap ${x === r ? 'on' : ''}" data-rad="${x}">${x} km</button>`).join('')}</div>
     <div class="wnav"><button class="btn ghost tap" data-back>Annulla</button><button class="btn coral tap" id="rok">Usa ${r} km</button></div>`;
   const { box, close } = sheet(html());
@@ -284,7 +293,7 @@ function draftLabels() {
   const an = A.id === 'geo' ? `📍 La tua posizione (vicino a ${A.near.name})` : A.name;
   return {
     where: B && B.id !== (A.near || A).id ? `${A.id === 'geo' ? '📍 Tu' : A.name} + ${B.name} → a metà strada` : an,
-    when: d.from === d.to ? fmtDay(d.from) : `${fmtDay(d.from)} → ${fmtDay(d.to)}`,
+    when: d.from === d.to ? fmtDay(d.from) : `${d.from.slice(0, 7) === d.to.slice(0, 7) ? fmtDay(d.from).replace(/ \S+$/, '') : fmtDay(d.from)} → ${fmtDay(d.to).replace(/ /g, '\u00a0')}`,
     who: `${w.e} ${w.l}`, mood: `${m.e} ${m.l}`,
   };
 }
@@ -320,7 +329,7 @@ function drawHome(enter) {
     </div>
     <div class="quota">${state.tier === 'free' ? `Ricerche gratuite questo mese: <b>${left}/${FREE_SEARCHES}</b> · <a href="#" id="gopro">Premium</a>` : 'Premium attivo: ricerche illimitate'}</div>
     ${homeWe()}
-    ${nearStrikes.length ? `<div class="banner" style="margin-top:22px" id="strk-b"><div class="bi">${ic('train')}</div><div><b>Occhio agli scioperi</b><p>${esc(nearStrikes[0].sector)} · ${fmtDay(nearStrikes[0].start)}${nearStrikes[0].end !== nearStrikes[0].start ? ' → ' + fmtDay(nearStrikes[0].end) : ''}${nearStrikes.length > 1 ? ` e altri ${nearStrikes.length - 1}` : ''}. Tocca per i dettagli.</p></div></div>` : ''}
+    ${nearStrikes.length ? `<button class="banner tap" style="margin-top:22px;width:100%;text-align:left" id="strk-b"><div class="bi">${ic('train')}</div><div><b>Occhio agli scioperi</b><p>${esc(nearStrikes[0].sector)} · ${fmtDay(nearStrikes[0].start)}${nearStrikes[0].end !== nearStrikes[0].start ? ' → ' + fmtDay(nearStrikes[0].end) : ''}${nearStrikes.length > 1 ? (nearStrikes.length === 2 ? ' e un altro' : ` e altri ${nearStrikes.length - 1}`) : ''}. Tocca per i dettagli.</p></div></button>` : ''}
     <div class="sec"><h3>Radar <i>Caos</i></h3><button class="more" id="to-radar">Apri →</button></div>
     <div class="row cityrow scrollx">${nearChip('data-home', AR.near)}${AR.near ? radiusChip() : ''}${cityChips('data-home', AR)}</div>
     <button class="tap rwrap" id="hr">${radarBox(areaRadar(ws), 'span')}</button><p class="rcap">${esc(AR.short)}, ${fmtDay(ws)}</p>
@@ -391,7 +400,7 @@ function openWizard(step) {
       return `<h2 class="wq">Quando <i>vi vedete?</i></h2><p class="wsub">Controlliamo eventi affollati e scioperi proprio in quei giorni.</p>
         <div class="chips">${presets.map(p => `<button class="opt sunny tap ${d.when === p[0] ? 'on' : ''}" data-when="${p[0]}" data-f="${p[2]}" data-t="${p[3]}">${p[1]}</button>`).join('')}</div>
         <span class="field">Oppure scegli le date</span>
-        <div class="two"><input class="inp" type="date" id="df" value="${d.from}" min="${t}"><input class="inp" type="date" id="dt" value="${d.to}" min="${t}"></div>`;
+        <div class="two"><input class="inp" type="date" id="df" aria-label="Dal giorno" value="${d.from}" min="${t}"><input class="inp" type="date" id="dt" aria-label="Al giorno" value="${d.to}" min="${t}"></div>`;
     }
     return `<h2 class="wq">Che <i>mood</i> avete?</h2><p class="wsub">Diteci quanta folla volete intorno.</p>
       <div style="display:grid;gap:10px">${MOODS.map(m => `<button class="who tap ${d.mood === m.id ? 'on' : ''}" data-mood="${m.id}" style="flex-direction:row;align-items:center;min-height:0"><span class="e">${m.e}</span><div><b>${m.l}</b><br><small>${m.s}</small></div></button>`).join('')}</div>
@@ -456,7 +465,7 @@ function openPlan(pl) {
     ${pl.start ? `<div class="banner teal" style="margin-top:16px"><div class="bi">${ic('pin')}</div><div><b>Parti dalla tua posizione</b><p>Il programma è a ${esc(pl.city.name)} (a circa ${pl.start.km} km da te). Gli eventi sono quelli entro ${pl.radius} km. <a href="#" id="prad">Cambia raggio</a></p></div></div>` : ''}
     ${pl.strikes.map(s => `<div class="banner" style="margin-top:12px"><div class="bi">${ic('train')}</div><div><b>Sciopero ${esc(s.sector.toLowerCase())} · ${s.start === s.end ? fmtDay(s.start) : fmtDay(s.start) + ' → ' + fmtDay(s.end)}</b><p>${esc(sentence(s.mode))}${s.mode ? ' · ' : ''}${esc(s.relevance)}. ${esc(s.tip)}</p></div></div>`).join('')}
     ${state.strikes == null ? `<div class="banner coral" style="margin-top:12px"><div class="bi">${ic('info')}</div><div><b>Scioperi non ancora verificati</b><p>Apri Radar Caos, Scioperi, con la connessione attiva per incrociarli con le tue date.</p></div></div>` : ''}
-    ${pl.hot.length ? `<div class="banner" style="margin-top:12px;background:var(--card)"><div class="bi">${ic('alert')}</div><div><b>Dove c'è casino in quei giorni</b><p>${pl.hot.map(h => `<b style="display:inline;font-size:13.5px">${esc(h.venue)}</b> ${fmtDay(h.date)} ${hr(h)} (${people(h.people)})`).join('<br>')}</p>
+    ${pl.hot.length ? `<div class="banner" style="margin-top:12px;background:var(--card)"><div class="bi">${ic('alert')}</div><div><b>Dove c'è casino in quei giorni</b><p>${pl.hot.map(h => `<b style="display:inline;font-size:13.5px">${esc(h.venue)}</b> ${fmtDay(h.date)}, ${hr(h)} (${people(h.people)})`).join('<br>')}</p>
       <p style="margin-top:6px">${r.avoid ? 'Il piano vi tiene alla larga da queste zone quando si riempiono.' : 'Hai scelto di non evitarle: occhio a traffico e mezzi pieni.'}</p></div></div>` : `<div class="banner green" style="margin-top:12px"><div class="bi">${ic('check')}</div><div><b>Nessuna folla in vista</b><p>Niente grandi eventi in zona in quei giorni.</p></div></div>`}
     ${pl.days.map(day => {
       const d = D.parse(day.date);
@@ -464,7 +473,7 @@ function openPlan(pl) {
         <div class="top"><div class="dnum">${d.getDate()}</div><div class="dtxt grow"><b>${GG_L[d.getDay()]}</b><span>${MESI_L[d.getMonth()]} · ${plur(day.items.length, 'tappa', 'tappe')}${day.hot.length ? ' · ⚠ ' + plur(day.hot.length, 'evento affollato', 'eventi affollati') : ''}</span></div></div>
         ${day.items.length ? day.items.map(it => {
           const sl = SLOTS.find(s => s.id === it.slot);
-          const st = it.hot ? `<div class="sticker">${ic('alert', 'ic')} A ${it.hot.km.toFixed(1)} km da ${esc(it.hot.ev.venue)} (${hr(it.hot.ev)})</div>`
+          const st = it.hot ? `<div class="sticker">${ic('alert', 'ic')} A ${dec(it.hot.km)} km da ${esc(it.hot.ev.venue)} (${hr(it.hot.ev)})</div>`
             : (day.hot.length ? `<div class="sticker ok">${ic('check', 'ic')} Lontano dalla folla</div>` : '');
           return `<div class="slot"><div class="tl"><div class="s">${sl.e}</div><div class="ln"></div></div><div class="grow"><div class="lbl">${sl.l}</div>${placeCard(it.p, st).replace('data-place=', `data-date="${day.date}" data-place=`)}</div></div>`;
         }).join('') : `<div class="empty"><div class="big">🧭</div><b>Giornata libera</b>Con questi filtri non troviamo tappe: prova un budget più alto o più interessi.</div>`}
@@ -491,7 +500,7 @@ function openPlace(p, date) {
   sheet(`<div class="head" style="margin-top:0">${backBtn()}<div class="grow"><small>${c.e} ${c.l} · ${esc(p.zone)}</small><h2 style="font-size:25px">${esc(p.name)}</h2></div></div>
     <p class="quote" style="font-size:16px">${esc(p.desc)}</p>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:14px"><span class="chip">${euro(p.price)}</span><span class="chip">Folla abituale ${calm(p.mood, p.mood >= 4)}</span><span class="chip teal">Ideale: ${p.slot === 'tutto' ? 'tutto il giorno' : p.slot}</span>${p.tags.map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div>
-    ${nh ? `<div class="banner" style="margin-top:14px"><div class="bi">${ic('alert')}</div><div><b>${fmtDay(d)}: zona calda</b><p>A ${nh.km.toFixed(1)} km c'è «${esc(nh.ev.title)}» (${hr(nh.ev)}, ${people(nh.ev.people)}). Meglio andarci di mattina.</p></div></div>`
+    ${nh ? `<div class="banner" style="margin-top:14px"><div class="bi">${ic('alert')}</div><div><b>${fmtDay(d)}: zona calda</b><p>A ${dec(nh.km)} km c'è «${esc(nh.ev.title)}» (${hr(nh.ev)}, ${people(nh.ev.people)}). Meglio andarci di mattina.</p></div></div>`
       : `<div class="banner green" style="margin-top:14px"><div class="bi">${ic('check')}</div><div><b>${fmtDay(d)}: zona tranquilla</b><p>Nessun grande evento nei dintorni.</p></div></div>`}
     <div class="btns"><button class="btn tap" id="pmap">${ic('map')} Portami lì</button><button class="btn ghost tap" id="psh">${ic('people')} Proponi nel WE</button></div>`);
   $('#pmap').onclick = () => openExternal(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`);
@@ -503,9 +512,9 @@ function openEvent(e) {
     .map(p => ({ p, km: km(p.lat, p.lng, e.lat, e.lng) })).filter(x => x.km > e.radius * 1.5).sort((a, b) => b.km - a.km).slice(0, 3);
   sheet(`<div class="head" style="margin-top:0">${backBtn()}<div class="grow"><small>${fmtDay(e.date)} · ${hr(e)}</small><h2 style="font-size:25px">${esc(e.title)}</h2></div></div>
     <div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip red">${people(e.people)}</span><span class="chip">${esc(e.venue)}, ${esc(e.zone)}</span>${e.demo ? '<span class="chip demo">DEMO</span>' : ''}</div>
-    <div class="banner" style="margin-top:14px"><div class="bi">${ic('alert')}</div><div><b>Zona da evitare</b><p>Circa ${e.radius} km intorno a ${esc(e.venue)}, da un paio d'ore prima dell'inizio fino a tarda sera: traffico, mezzi pieni, locali presi d'assalto.</p>${e.note ? `<p style="margin-top:6px;font-weight:600">${esc(e.note)}</p>` : ''}</div></div>
-    ${quiet.length ? `<div class="sec" style="margin-top:20px"><h3>Se cerchi <i>calma</i>, vai qui</h3></div>${quiet.map(x => placeCard(x.p, `<div class="sticker ok">${ic('check', 'ic')} a ${x.km.toFixed(1)} km dal caos</div>`)).join('<div style="height:10px"></div>')}` : ''}
-    <div class="btns">${e.link ? `<button class="btn tap" id="elink">${ic('ticket')} ${e.source === 'Ticketmaster' ? 'Biglietti' : 'Dettagli'}</button>` : ''}<button class="btn ghost tap" id="esave">${ic('bell')} Ricordamelo</button><button class="btn ghost tap" id="eprop">${ic('people')} Proponi</button></div>
+    <div class="banner" style="margin-top:14px"><div class="bi">${ic('alert')}</div><div><b>Zona da evitare</b><p>Circa ${dec(e.radius)} km intorno a ${esc(e.venue)}, da un paio d'ore prima dell'inizio fino a tarda sera: traffico, mezzi pieni, locali presi d'assalto.</p>${e.note ? `<p style="margin-top:6px;font-weight:600">${esc(e.note)}</p>` : ''}</div></div>
+    ${quiet.length ? `<div class="sec" style="margin-top:20px"><h3>Se cerchi <i>calma</i>, vai qui</h3></div>${quiet.map(x => placeCard(x.p, `<div class="sticker ok">${ic('check', 'ic')} a ${dec(x.km)} km dal caos</div>`)).join('<div style="height:10px"></div>')}` : ''}
+    <div class="btns wrap">${e.link ? `<button class="btn tap" id="elink">${ic('ticket')} ${e.source === 'Ticketmaster' ? 'Biglietti' : 'Dettagli'}</button>` : ''}<button class="btn ghost tap" id="esave">${ic('bell')} Ricordamelo</button><button class="btn ghost tap" id="eprop">${ic('people')} Proponi</button></div>
     ${e.source ? `<p class="muted" style="font-size:12px;margin-top:12px">Fonte: ${esc(e.source)}${e.people ? ' · folla stimata dalla capienza' : ''}</p>` : ''}`);
   bindCommon($('#sheet .box'));
   $('#esave').onclick = () => saveEvent(e);
@@ -522,6 +531,7 @@ const script = src => new Promise((ok, ko) => { const e = document.createElement
 async function addBaseMap() {
   if (baseMap) return;
   baseMap = true;
+  const off = v => $('#radarmap').classList.toggle('nomap', v);
   try {
     if (!window.maplibregl) await script('lib/maplibre-gl.js');
     if (!L.maplibreGL) await script('lib/leaflet-maplibre-gl.js');
@@ -532,8 +542,9 @@ async function addBaseMap() {
     gl.once('style.load', () => gl.getStyle().layers.forEach(l => {
       if (l.type === 'symbol' && /name/.test(JSON.stringify(l.layout && l.layout['text-field'] || ''))) gl.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:it'], ['get', 'name:latin'], ['get', 'name']]);
     }));
-    gl.on('error', () => { if (baseMap === layer && !gl.getStyle()) { baseMap = null; setTimeout(() => layer.remove()); } });
-  } catch (e) { baseMap = null; console.warn('Mappa non disponibile', e); }
+    gl.once('load', () => off(false));
+    gl.on('error', () => { if (!gl.getStyle()) off(true); if (baseMap === layer && !gl.getStyle()) { baseMap = null; setTimeout(() => layer.remove()); } });
+  } catch (e) { baseMap = null; off(true); console.warn('Mappa non disponibile', e); }
 }
 const seg = on => `<div class="seg" role="tablist">${[['radar', 'Folla ed eventi'], ['strikes', 'Scioperi']].map(([k, l]) => `<button role="tab" aria-selected="${k === on}" class="${k === on ? 'on' : ''}" data-seg="${k}">${l}</button>`).join('')}</div>`;
 const bindSeg = root => $$('[data-seg]', root).forEach(b => b.onclick = () => showTab(b.dataset.seg));
@@ -565,7 +576,7 @@ function drawRadar() {
     <div class="sec"><h3>${hot.length ? `Da <i>evitare</i> · ${fmtDay(R.date)}` : `${fmtDay(R.date)}: tutto <i>calmo</i>`}</h3></div>
     ${hot.length ? `<div class="hscroll">${hot.map(hotCard).join('')}</div>` : `<div class="banner green"><div class="bi">${ic('check')}</div><div><b>Nessun grande evento ${AR.near ? esc(AR.name) : 'a ' + esc(AR.name)}</b><p>Giornata ideale per girare senza calca.</p></div></div>`}
     <div class="sec"><h3>Rifugi <i>tranquilli</i></h3></div>
-    ${quiet.map(x => placeCard(x.p, x.d != null && !AR.town ? `<div class="sticker ok">${ic('check', 'ic')} a ${x.d.toFixed(1)} km dal caos</div>` : '').replace('data-place=', `data-date="${R.date}" data-place=`)).join('<div style="height:10px"></div>')}`;
+    ${quiet.map(x => placeCard(x.p, x.d != null && !AR.town ? `<div class="sticker ok">${ic('check', 'ic')} a ${dec(x.d)} km dal caos</div>` : '').replace('data-place=', `data-date="${R.date}" data-place=`)).join('<div style="height:10px"></div>')}`;
   $$('[data-rd]', s).forEach(b => b.onclick = () => { R.date = b.dataset.rd; renderRadar(); });
   bindCommon(s);
   // mappa
@@ -648,7 +659,7 @@ async function renderStrikes() {
       const mh = m !== lastM ? `<div class="month">${m}</div>` : ''; lastM = m;
       const days = D.diff(x.start, x.end) + 1;
       return mh + `<div class="card strike"><div class="when"><small>${GG[st.getDay()]}</small><b>${st.getDate()}</b><small>${days > 1 ? days + ' gg' : MESI[st.getMonth()]}</small></div>
-        <div class="grow"><h4>${esc(x.sector.toLowerCase())}</h4><p>${esc(sentence(x.category || x.unions))}</p>
+        <div class="grow"><h4>${esc(sentence(x.sector.toUpperCase()))}</h4><p>${esc(x.category ? sentence(x.category) : x.unions)}</p>
         <div class="row" style="flex-wrap:wrap;gap:5px;margin-top:8px"><span class="chip ${/nazionale/i.test(x.relevance) ? 'red' : ''}">${esc(x.relevance)}</span>${x.region ? `<span class="chip">${esc(x.region)}${x.province && !/tutte/i.test(x.province) ? ' · ' + esc(x.province) : ''}</span>` : ''}${x.mode ? `<span class="chip coral">${esc(sentence(x.mode))}</span>` : ''}</div>
         ${days > 1 ? `<p style="margin-top:6px">Fine: <b>${fmtDay(x.end)}</b></p>` : ''}</div></div>`;
     }).join('') : `<div class="empty"><div class="big">🚆</div><b>Nessuno sciopero in elenco</b>Per questo filtro non c'è nulla in programma.</div>`}
@@ -689,8 +700,8 @@ function renderFollow() {
     <div class="card">
       <b class="disp" style="font-size:17px">Chi segui</b>
       <p class="muted" style="margin:4px 0 12px;font-size:13.5px">Artisti, locali o profili Instagram. Quando passano dalle tue parti, te lo diciamo noi.</p>
-      <div class="chips" id="flist">${state.follows.map(f => `<button class="opt on tap" data-unf="${esc(f)}">${esc(f)} ✕</button>`).join('')}</div>
-      <div class="row" style="margin-top:12px"><input class="inp" id="fin" placeholder="es. Coez, @circolo.locale, Blue Note" enterkeyhint="done"><button class="btn tap" id="fok">${ic('plus')}</button></div>
+      <div class="chips" id="flist">${state.follows.map(f => `<button class="opt on tap" data-unf="${esc(f)}" aria-label="Non seguire più ${esc(f)}">${esc(f)} ✕</button>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><input class="inp" id="fin" aria-label="Chi vuoi seguire" placeholder="es. Coez, @circolo.locale, Blue Note" enterkeyhint="done"><button class="btn tap" id="fok" aria-label="Segui">${ic('plus')}</button></div>
     </div>
     <div class="sec"><h3>Per <i>te</i></h3>${g ? radiusChip() : `<button class="more" id="fgeo">📍 Usa la mia posizione</button>`}</div>
     ${forYou.length ? forYou.slice(0, followAll ? undefined : 5).map(e => (e.km > state.radius ? '<div style="opacity:.55">' : '<div>') + ticket(e, `<button class="btn sm ghost tap" data-save="${e.id}">${ic('bell')} Ricordamelo</button><button class="btn sm wa tap" data-tell="${e.id}">${ic('share')} Avvisa</button>`, `<span class="chip teal">♡ ${esc(matchFollow(e))}</span>`) + (e.km > state.radius ? `<p class="muted" style="font-size:12px;margin:4px 6px 0">Fuori dal tuo raggio di ${state.radius} km</p>` : '') + '</div>').join('') + (!followAll && forYou.length > 5 ? `<button class="btn ghost wide tap" id="fall" style="margin-top:12px">Mostra tutti (${forYou.length})</button>` : '')
@@ -716,7 +727,7 @@ function renderFollow() {
   $$('[data-tell]', s).forEach(b => b.onclick = () => tellFriends(allEvents().find(e => e.id === b.dataset.tell)));
   $$('[data-tells]', s).forEach(b => b.onclick = () => tellFriends(state.saved.find(e => e.uid === b.dataset.tells)));
   $$('[data-poster]', s).forEach(b => b.onclick = () => openExternal(state.saved.find(e => e.uid === b.dataset.poster).link));
-  $$('[data-del]', s).forEach(b => b.onclick = () => { const e = state.saved.find(x => x.uid === b.dataset.del); cancelReminder(e); state.saved = state.saved.filter(x => x !== e); store.set('saved', state.saved); renderFollow(); toast('Evento rimosso'); });
+  $$('[data-del]', s).forEach(b => b.onclick = async () => { const e = state.saved.find(x => x.uid === b.dataset.del); if (!(await confirmDel(`Tolgo «${e.title}»?`, 'Sparisce dai tuoi eventi, insieme al promemoria.'))) return; cancelReminder(e); state.saved = state.saved.filter(x => x !== e); store.set('saved', state.saved); renderFollow(); toast('Evento rimosso'); });
 }
 function tellFriends(e) {
   if (!e) return;
@@ -726,9 +737,9 @@ function tellFriends(e) {
 function addEventSheet() {
   const t = D.today();
   const { box, close } = sheet(`<h2 class="wq">Salva un <i>evento</i></h2><p class="wsub">Incolla il link della locandina o del post Instagram: lo ritrovi qui, con il promemoria.</p>
-    <span class="field">Cosa</span><input class="inp" id="ae-t" placeholder="es. Concerto dei Marlene al Monk">
-    <span class="field">Link locandina / post (facoltativo)</span><input class="inp" id="ae-l" placeholder="https://www.instagram.com/p/…" inputmode="url">
-    <div class="two"><div><span class="field">Giorno</span><input class="inp" type="date" id="ae-d" value="${t}" min="${t}"></div><div><span class="field">Ora</span><input class="inp" type="time" id="ae-h" value="21:00"></div></div>
+    <label class="field" for="ae-t">Cosa</label><input class="inp" id="ae-t" placeholder="es. Concerto dei Marlene al Monk">
+    <label class="field" for="ae-l">Link locandina / post (facoltativo)</label><input class="inp" id="ae-l" placeholder="https://www.instagram.com/p/…" inputmode="url">
+    <div class="two"><div><label class="field" for="ae-d">Giorno</label><input class="inp" type="date" id="ae-d" value="${t}" min="${t}"></div><div><label class="field" for="ae-h">Ora</label><input class="inp" type="time" id="ae-h" value="21:00"></div></div>
     <span class="field">Città</span><div class="chips">${CITIES.map(c => `<button class="opt tap ${c.id === (isNear() ? geoPoint(state.geo).near.id : state.radar.city) ? 'on' : ''}" data-aec="${c.id}">${c.name}</button>`).join('')}</div>
     <button class="toggle tap" id="ae-pub"><div><b>Segnalalo anche a tutti</b><small>Sagre, feste, concerti nei paesi: dopo un controllo entra nel Radar Caos di tutti</small></div><span class="sw"></span></button>
     <div class="wnav"><button class="btn ghost tap" data-back>Annulla</button><button class="btn coral tap" id="ae-ok">${ic('bell')} Salva</button></div>`);
@@ -782,7 +793,7 @@ function openPremium(reason) {
   let sel = state.tier !== 'free' ? state.tier : 'couple';
   const html = () => `<div class="head" style="margin-top:0">${backBtn()}<div class="grow"><small>WE/PLAN/S Premium</small><h2 style="font-size:26px">Il weekend <i class="it">senza limiti</i></h2></div></div>
     ${reason ? `<div class="banner coral"><div class="bi">${ic('info')}</div><div><b>${esc(reason)}</b><p>Si ricaricano il 1° del mese, oppure passa a Premium.</p></div></div><div style="height:16px"></div>` : ''}
-    ${TIERS.map(t => `<button class="plan tap ${sel === t.id ? 'on' : ''}" data-tier="${t.id}">${t.best ? '<span class="best">Il più scelto</span>' : ''}<div class="pe">${t.e}</div><div><b>${t.l}</b><small>${t.s}</small></div><div class="price">${t.p}€<small>al mese</small></div></button>`).join('')}
+    ${TIERS.map(t => `<button class="plan tap ${sel === t.id ? 'on' : ''}" data-tier="${t.id}">${t.best ? '<span class="best">Consigliato</span>' : ''}<div class="pe">${t.e}</div><div><b>${t.l}</b><small>${t.s}</small></div><div class="price">${t.p}€<small>al mese</small></div></button>`).join('')}
     <ul class="perks"><li>Ricerche illimitate (free: ${FREE_SEARCHES} al mese)</li><li>Radar del casino su 30 giorni, con avvisi push</li><li>Avvisi scioperi sulle tue tratte</li><li>Città d'incontro anche per 3+ città di partenza</li></ul>
     <button class="btn coral wide tap" id="tgo" style="margin-top:10px">${ic('crown')} ${state.tier === sel ? 'Piano attivo' : 'Attiva in anteprima'}</button>
     ${state.tier !== 'free' ? `<button class="btn ghost wide tap" id="tfree" style="margin-top:10px">Torna alla versione free</button>` : ''}

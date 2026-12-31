@@ -180,9 +180,10 @@ function drawWe() {
   $$('[data-opt]', el).forEach(b => b.onclick = () => { weDo(s, { t: 'vote', item: b.dataset.poll, member: v, val: +b.dataset.opt }); renderWe(); });
   $$('[data-pshare]', el).forEach(b => b.onclick = () => shareItem(s, s.items.find(p => p.id === b.dataset.pshare)));
   $$('[data-pplan]', el).forEach(b => b.onclick = () => { const p = s.items.find(x => x.id === b.dataset.pplan); proposePlan({ title: p.options[pollResult(p).win], note: p.title }, s); });
-  $$('[data-pdel]', el).forEach(b => b.onclick = () => { weDo(s, { t: 'del', id: b.dataset.pdel }); renderWe(); toast('Sondaggio eliminato'); });
+  $$('[data-pdel]', el).forEach(b => b.onclick = async () => { if (!(await confirmDel('Elimino il sondaggio?', delText(s)))) return; weDo(s, { t: 'del', id: b.dataset.pdel }); renderWe(); toast('Sondaggio eliminato'); });
   if (cards.length) bindDeck(s, cards[0], v);
 }
+const delText = s => s.online ? 'Sparisce per tutti, voti compresi. Non si può annullare.' : 'Sparisce da questo telefono, voti compresi. Non si può annullare.';
 function swipeCard(s, p, i) {
   return `<article class="sc" data-i="${i}" style="--i:${i}" ${i ? 'aria-hidden="true"' : ''}><span class="stamp yes">Ci sto</span><span class="stamp no">Passo</span>
     <div class="art"><span>${esc(p.emoji || '✨')}</span></div><div class="in2"><h4>${esc(p.title)}</h4><p>${esc(planLine(p))}</p>${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}${radarBox(planRadar(p))}<small class="by">Proposto da ${esc(memberName(s, p.by))}</small></div></article>`;
@@ -200,9 +201,10 @@ function bindDeck(s, p, voter) {
   const end = ok => { if (x0 == null) return; x0 = null; WE.drag = false; if (ok && Math.abs(dx) > 95) return go(dx > 0 ? 1 : 0); c.style.transition = ''; c.style.transform = ''; c.classList.remove('r', 'l'); };
   c.onpointerup = () => end(true); c.onpointercancel = () => end(false);
 }
+const waitTxt = (s, p) => { const w = s.members.filter(m => p.votes[m.id] === undefined); return s.members.length < 2 ? 'Manca chi vota con te' : w.length === 1 ? `Manca il voto di ${w[0].name}` : `Mancano ${w.length} voti`; };
 function planCard(s, p, st) {
   const r = planRadar(p);
-  return `<button class="wp tap ${st}" data-plan="${p.id}"><span class="e">${esc(p.emoji || '✨')}</span><span class="grow"><b>${esc(p.title)}</b><small>${esc(planLine(p))}</small>
+  return `<button class="wp tap ${st}" data-plan="${p.id}"><span class="e">${esc(p.emoji || '✨')}</span><span class="grow"><b>${esc(p.title)}</b><small>${esc(planLine(p))}</small>${st === 'open' ? `<small>${esc(waitTxt(s, p))}</small>` : ''}
     <span class="meta">${isPast(p) ? '' : radarChip(r)}<span class="avs">${s.members.map(m => avatar(s, m, p.votes[m.id] === 1 ? 'y' : p.votes[m.id] === 0 ? 'n' : 'w')).join('')}</span></span></span></button>`;
 }
 function pollCard(s, p, v) {
@@ -228,13 +230,13 @@ function openWePlan(s, p) {
     <p class="muted" style="margin:0 0 12px">${esc(planLine(p))}</p>${p.note ? `<p style="margin:0 0 12px;white-space:pre-line">${esc(p.note)}</p>` : ''}
     ${isPast(p) ? '' : radarBox(r)}
     <div class="list" style="margin-top:14px">${s.members.map(m => `<div>${avatar(s, m)}<b class="grow">${esc(m.name)}</b><span class="chip ${p.votes[m.id] === 1 ? 'green' : p.votes[m.id] === 0 ? 'red' : ''}">${p.votes[m.id] === 1 ? 'Ci sta' : p.votes[m.id] === 0 ? 'Passa' : 'Deve votare'}</span></div>`).join('')}</div>
-    <div class="btns wrap">${isPast(p) ? '' : `<button class="btn coral tap" id="wpsh">${ic('share')} Manda il link</button>`}${p.date && !isPast(p) ? `<button class="btn ghost tap" id="wpcal">${ic('cal')} Google Calendar</button>` : ''}${w ? `<button class="btn ghost tap" id="wpmap">${ic('map')} Mappa</button>` : ''}${p.votes[WE.voter] !== undefined && !isPast(p) ? `<button class="btn ghost tap" id="wprev2">${ic('refresh')} Cambia voto (${esc(memberName(s, WE.voter))})</button>` : ''}<button class="btn ghost tap" id="wpdel">${ic('x')} Elimina</button></div>`);
+    <div class="btns wrap">${isPast(p) ? '' : `<button class="btn coral tap" id="wpsh">${ic('share')} Manda il link</button>`}${p.date && !isPast(p) ? `<button class="btn ghost tap" id="wpcal">${ic('cal')} Calendario</button>` : ''}${w ? `<button class="btn ghost tap" id="wpmap">${ic('map')} Mappa</button>` : ''}${p.votes[WE.voter] !== undefined && !isPast(p) ? `<button class="btn ghost tap" id="wprev2">${ic('refresh')} Cambia voto (${esc(memberName(s, WE.voter))})</button>` : ''}<button class="btn ghost tap" id="wpdel">${ic('x')} Elimina</button></div>`);
   const on = (id, fn) => { const b = $(id, box); if (b) b.onclick = fn; };
   on('#wpsh', () => shareItem(s, p));
   on('#wpcal', () => openExternal(gcalUrl(p)));
   on('#wpmap', () => openExternal(`https://www.google.com/maps/search/?api=1&query=${w.lat},${w.lng}`));
   on('#wprev2', () => { weDo(s, { t: 'vote', item: p.id, member: WE.voter, val: p.votes[WE.voter] ? 0 : 1 }); close(); weRefresh(); });
-  on('#wpdel', () => { close(); weDo(s, { t: 'del', id: p.id }); weRefresh(); toast('Plan eliminato'); });
+  on('#wpdel', async () => { if (!(await confirmDel(`Elimino «${p.title}»?`, delText(s)))) return; close(); weDo(s, { t: 'del', id: p.id }); weRefresh(); toast('Plan eliminato'); });
 }
 
 /* ---------- Creare e proporre ---------- */
@@ -304,7 +306,7 @@ function newPoll() {
       <label class="field" for="fq">Cosa decidete</label><input class="inp" id="fq" maxlength="120" placeholder="es. A che ora partiamo?">
       <span class="field">Opzioni (da 2 a 4)</span>${[1, 2, 3, 4].map(i => `<input class="inp fo" maxlength="60" placeholder="Opzione ${i}${i > 2 ? ' (facoltativa)' : ''}" aria-label="Opzione ${i}">`).join('')}
       <span class="field">Si chiude tra</span><div class="chips">${TIMERS.map(([m, l]) => `<button class="opt tap ${m === min ? 'on' : ''}" data-min="${m}">${l}</button>`).join('')}</div>
-      <div class="wnav"><button class="btn ghost tap" data-back>Annulla</button><button class="btn coral tap" id="fok2">Lancia il sondaggio</button></div>`);
+      <div class="wnav"><button class="btn ghost tap" data-back>Annulla</button><button class="btn coral tap" id="fok2">Lancia</button></div>`);
     $$('[data-min]', box).forEach(b => b.onclick = () => { min = +b.dataset.min; $$('[data-min]', box).forEach(x => x.classList.toggle('on', x === b)); });
     $$('[data-psp]', box).forEach(b => b.onclick = () => { s = WE.list.find(x => x.id === b.dataset.psp); $$('[data-psp]', box).forEach(x => x.classList.toggle('on', x === b)); });
     $('#fok2', box).onclick = () => {
@@ -407,9 +409,9 @@ function spaceSettings(s) {
   const { box, close } = sheet(`<div class="head" style="margin-top:0">${backBtn()}<div class="grow"><small>${KIND[s.kind].l}</small><h2 style="font-size:24px">${esc(s.name)}</h2></div></div>
     <label class="field" for="rn">Nome dello spazio</label><div class="row"><input class="inp" id="rn" maxlength="40" value="${esc(s.name)}"><button class="btn tap" id="rok2">Salva</button></div>
     <span class="field">Chi c'è</span><div class="list">${s.members.map(m => `<div>${avatar(s, m)}<b class="grow">${esc(m.name)}${m.id === s.me ? ' (tu)' : ''}</b>${m.id === s.me ? '' : `<button class="btn sm ghost tap" data-rm="${esc(m.id)}" aria-label="Togli ${esc(m.name)}">${ic('x')}</button>`}</div>`).join('')}</div>
-    <div class="btns wrap"><button class="btn ghost tap" id="sadd">${ic('plus')} Aggiungi un nome</button>${s.online ? `<button class="btn ghost tap" id="sout">Esci da questo telefono</button>` : ''}<button class="btn danger tap" id="sdel">${s.online ? 'Cancella per tutti' : 'Elimina lo spazio'}</button></div>`);
+    <div class="btns wrap"><button class="btn ghost tap" id="sadd">${ic('plus')} Aggiungi nome</button>${s.online ? `<button class="btn ghost tap" id="sout">Esci da questo telefono</button>` : ''}<button class="btn danger tap" id="sdel">${s.online ? 'Cancella per tutti' : 'Elimina lo spazio'}</button></div>`);
   $('#rok2', box).onclick = () => { const n = $('#rn', box).value.trim(); if (!n) return; weDo(s, { t: 'space', name: n, kind: s.kind }); close(); weRefresh(); };
-  $$('[data-rm]', box).forEach(b => b.onclick = () => { weDo(s, { t: 'unmember', id: b.dataset.rm }); close(); weRefresh(); });
+  $$('[data-rm]', box).forEach(b => b.onclick = async () => { if (!(await confirmDel(`Tolgo ${memberName(s, b.dataset.rm)}?`, 'Spariscono anche i suoi voti.'))) return; weDo(s, { t: 'unmember', id: b.dataset.rm }); close(); weRefresh(); });
   $('#sadd', box).onclick = () => { close(); addMember(s); };
   const drop = () => { s.items.forEach(p => dropPlanEvent(p.id)); WE.list = WE.list.filter(x => x !== s); WE.sel = null; WE.voter = null; weSave(); close(); weRefresh(); };
   const so = $('#sout', box); if (so) so.onclick = () => { drop(); toast('Sei uscito dallo spazio'); };

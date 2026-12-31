@@ -1,5 +1,14 @@
 # Novità di WE/PLAN/S
 
+## 1.0.2
+- Scheda evento: il tasto "Proponi" non esce più dallo schermo.
+- Tema scuro: il tasto principale ora si distingue da quelli accanto.
+- Testi più leggibili su biglietti rossi, etichette e tasti verdi; tasti piccoli più facili da toccare.
+- Prima di eliminare un Plan, un sondaggio, un evento o una persona l'app chiede conferma.
+- In attesa: si legge chi deve ancora votare.
+- Radar senza rete: un avviso spiega perché manca la mappa.
+- Date intere anche sui telefoni piccoli, chilometri con la virgola, etichette per chi usa il lettore di schermo.
+
 ## 1.0.1
 - Tasto +: l'alone corallo non viene più tagliato dalla barra di Android.
 - Mappa del Radar Caos: tolta la scritta "API key required". Ora usa OpenFreeMap, gratuita e senza chiave, con i nomi dei posti in italiano.
