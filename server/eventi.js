@@ -2,7 +2,7 @@
 // tools/collect-events.mjs legge GET /api/events e li porta in data/events.json, quindi in tutte le app.
 // La chiave sta solo nel link privato (dopo #, quindi non arriva mai nei log). Nel database c'è soltanto la sua impronta SHA-256.
 const ID = /^[a-z0-9]{12}$/, DAY = /^\d{4}-\d\d-\d\d$/;
-const CATS = ['sagre', 'musica', 'cultura', 'mercati', 'sport'];
+const CATS = ['sagre', 'musica', 'cultura', 'mercati', 'giochi', 'sport'];
 const RADIUS = [0, 0.2, 0.3, 0.5, 1, 2]; // km da evitare per ogni livello di folla (1-5)
 const MAX_DAYS = 31, MAX_EVENTS = 2000;
 const isDay = s => DAY.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
@@ -66,7 +66,7 @@ button{background:var(--soft);color:var(--ink)}.chips{margin-top:9px}.chips butt
 summary{font-weight:700;padding:10px 0;cursor:pointer}#toast{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:528px;margin:auto;background:#1f7a51;color:#fff;border-radius:16px;padding:14px 16px;font-weight:600;box-shadow:0 12px 30px -10px #0008}`;
 
 const CLIENT = `const $=s=>document.querySelector(s),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const CATS=[['sagre','🎪 Sagra o festa'],['musica','🎵 Musica'],['cultura','🎭 Cultura'],['mercati','🧺 Mercato'],['sport','⚽ Sport']];
+const CATS=[['sagre','🎪 Sagra o festa'],['musica','🎵 Musica'],['cultura','🎭 Cultura'],['mercati','🧺 Mercato'],['giochi','🎲 Giochi'],['sport','⚽ Sport']];
 const CROWD=['Poca gente','Qualche centinaio','Migliaia','Oltre 10.000','Oltre 30.000'];
 const RAW='https://raw.githubusercontent.com/wolve666/WEplans/main/data/events.json',KK='we-eventi-key';
 let key='',list=[],live=[],f={},T;
