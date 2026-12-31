@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30T23:07:31.836Z",
+ "updated": "2026-12-31T00:31:17.666Z",
  "from": "2026-12-30",
  "to": "2027-03-15",
  "sources": {
@@ -9,32 +9,12 @@
   "eventfrog": 0,
   "community": 0,
   "curated": 59,
-  "manual": 23
+  "manual": 22
  },
  "diag": {
   "swissLeagueRaw": 0
  },
  "events": [
-  {
-   "city": "lugano",
-   "crowd": 2,
-   "radius": 0.3,
-   "artist": "",
-   "link": "https://catt.ch/newsi/valle-di-muggio-al-via-il-percorso-presepi-a-bruzella",
-   "title": "Percorso Presepi di Bruzella, Valle di Muggio",
-   "venue": "Bruzella",
-   "cityName": "Breggia",
-   "date": "2026-12-30",
-   "cat": "cultura",
-   "lat": 45.8814847,
-   "lng": 9.0362137,
-   "note": "https://www.meteosvizzera.admin.ch/previsioni-locali/bruzella/6837.html#forecast-tab=detail-view",
-   "id": "mn-t1whoants10n-2026-12-30",
-   "zone": "Breggia",
-   "hour": null,
-   "source": "WE/PLAN/S",
-   "people": null
-  },
   {
    "city": "lugano",
    "crowd": 2,
