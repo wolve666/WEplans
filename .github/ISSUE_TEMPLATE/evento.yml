@@ -28,7 +28,7 @@ body:
     id: tipo
     attributes:
       label: Tipo
-      options: [Sagra o festa di paese, Musica, Mostra o museo, Mercato, Sport, Evento nel parco, Altro]
+      options: [Sagra o festa di paese, Musica, Mostra o museo, Mercato, Giochi e tornei, Sport, Evento nel parco, Altro]
     validations: { required: true }
   - type: dropdown
     id: persone

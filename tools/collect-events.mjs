@@ -201,7 +201,7 @@ async function geocode(q) {
 }
 const titleOf = t => typeof t === 'string' ? t : t ? (t.it || t.de || t.fr || t.en || Object.values(t).find(Boolean) || '') : '';
 const peopleOf = s => /più di 10000/i.test(s) ? 15000 : /2000-10000/.test(s) ? 5000 : /300-2000/.test(s) ? 900 : 200;
-const catOf = s => /musica|jazz|concert/i.test(s) ? 'musica' : /sport/i.test(s) ? 'sport' : /mercat/i.test(s) ? 'mercati' : /sagra|festa/i.test(s) ? 'sagre' : 'cultura';
+const catOf = s => /musica|jazz|concert/i.test(s) ? 'musica' : /sport/i.test(s) ? 'sport' : /mercat/i.test(s) ? 'mercati' : /gioch|torne/i.test(s) ? 'giochi' : /sagra|festa/i.test(s) ? 'sagre' : 'cultura';
 
 /* ---------- 4. Eventfrog (Svizzera) ---------- */
 async function eventfrog() {
