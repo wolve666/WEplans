@@ -1,5 +1,11 @@
 # Novità di WE/PLAN/S
 
+## 1.1.0
+- Plan: ora si risponde Sì, No o Forse. Con un Forse il Plan resta in attesa e si legge chi è in dubbio.
+- Plan con più date (fino a 5), ognuna con il suo semaforo: un No scarta solo quella data. Il Match scatta sulla prima che va bene a tutti.
+- Si vota per ogni data anche dal link, senza app.
+- Il voto si cambia dalla scheda del Plan, e un Plan scartato si ripropone con altre date.
+
 ## 1.0.2
 - Scheda evento: il tasto "Proponi" non esce più dallo schermo.
 - Tema scuro: il tasto principale ora si distingue da quelli accanto.

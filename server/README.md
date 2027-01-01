@@ -23,6 +23,14 @@ npx wrangler login
 npx wrangler deploy
 ```
 
+### Passaggio alla 1.1.0 (Sì, No, Forse e più date)
+Prima di `deploy`, una volta sola, aggiungi la colonna dei voti per data. L'app 1.1.0 va pubblicata dopo il servizio: quello vecchio rifiuta "Forse".
+```
+npx wrangler d1 execute weplans --remote --command "ALTER TABLE vote ADD COLUMN picks TEXT"
+```
+Il servizio nuovo capisce anche le app fino alla 1.0.2: di un Plan con più date vedono quella in testa, e il loro voto vale per quella.
+Prova in locale di tutte le regole: `node tools/check-votes.mjs`.
+
 ## Spostarlo su un altro account Cloudflare
 1. Con il vecchio account, esporta i dati: `npx wrangler d1 export weplans --remote --output dati.sql`
 2. Passa al nuovo account: `npx wrangler logout`, poi `npx wrangler login`.
