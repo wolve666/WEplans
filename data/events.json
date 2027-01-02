@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T20:55:27.026Z",
+ "updated": "2027-01-02T02:02:01.446Z",
  "from": "2027-01-01",
  "to": "2027-03-17",
  "sources": {
@@ -9,53 +9,12 @@
   "eventfrog": 0,
   "community": 0,
   "curated": 59,
-  "manual": 54
+  "manual": 52
  },
  "diag": {
   "swissLeagueRaw": 0
  },
  "events": [
-  {
-   "city": null,
-   "crowd": 1,
-   "radius": 0.2,
-   "artist": "",
-   "link": "https://www.comunitapastoralesbenedetto.it/1639/betlemme-e-qui-al-santuario-di-guanzate-il-presepe-2026-nel-segno-di-san-francesco",
-   "title": "Presepe \"Betlemme è qui!\"",
-   "venue": "Santuario Beata Vergine di San Lorenzo",
-   "cityName": "Guanzate",
-   "date": "2027-01-01",
-   "cat": "cultura",
-   "lat": 45.7256346,
-   "lng": 9.0186839,
-   "note": "No cani sul viale e piazzale | Presepe ispirato all'esperienza di San Francesco",
-   "id": "mn-abusszyi5cnz-2027-01-01",
-   "zone": "Guanzate",
-   "hour": 14,
-   "time": "14:30",
-   "source": "WE/PLAN/S",
-   "people": null
-  },
-  {
-   "city": "lugano",
-   "crowd": 2,
-   "radius": 0.3,
-   "artist": "",
-   "link": "https://catt.ch/newsi/valle-di-muggio-al-via-il-percorso-presepi-a-bruzella",
-   "title": "Percorso Presepi di Bruzella, Valle di Muggio",
-   "venue": "Bruzella",
-   "cityName": "Breggia",
-   "date": "2027-01-01",
-   "cat": "cultura",
-   "lat": 45.8814847,
-   "lng": 9.0362137,
-   "note": "https://www.meteosvizzera.admin.ch/previsioni-locali/bruzella/6837.html#forecast-tab=detail-view",
-   "id": "mn-t1whoants10n-2027-01-01",
-   "zone": "Breggia",
-   "hour": null,
-   "source": "WE/PLAN/S",
-   "people": null
-  },
   {
    "city": null,
    "crowd": 1,
