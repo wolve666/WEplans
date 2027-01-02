@@ -1,7 +1,7 @@
 {
- "updated": "2027-01-02T02:02:01.446Z",
- "from": "2027-01-01",
- "to": "2027-03-17",
+ "updated": "2027-01-02T11:14:32.448Z",
+ "from": "2027-01-02",
+ "to": "2027-03-18",
  "sources": {
   "serieA": 120,
   "swissLeague": 0,
@@ -9,7 +9,7 @@
   "eventfrog": 0,
   "community": 0,
   "curated": 59,
-  "manual": 52
+  "manual": 53
  },
  "diag": {
   "swissLeagueRaw": 0
@@ -1394,6 +1394,27 @@
    "zone": "Guanzate",
    "hour": 14,
    "time": "14:30",
+   "source": "WE/PLAN/S",
+   "people": null
+  },
+  {
+   "city": "lugano",
+   "crowd": 1,
+   "radius": 0.2,
+   "artist": "",
+   "link": "https://www.instagram.com/p/DhkXbvJPlr9/?gwpx=MmozZmkxamlveWdtG9mAnNydGMGYXBwX2lkDzU2NzA2NzM0MzM1MjQyNwABpwjt3HTW8qcHYWf8IIRbxcclNyQTnvf3oxJzGDFKYy32l0IHFym37K1HGVdV_aem_C1WLiFf09nMO50REZx4Y4g",
+   "title": "Escursione Notturna sotto la Luna Piena",
+   "venue": "Bellavista",
+   "cityName": "Castel San Pietro",
+   "date": "2027-01-22",
+   "cat": "sport",
+   "lat": 45.9111955,
+   "lng": 9.0012632,
+   "note": "https://ticinowild.ch/esperienze/generoso-sotto-le-stelle?utm_source=ig&utm_medium=social&utm_content=link_in_bio&fbclid=PAb21jcAWlo6RleHRuA2FlbQIxMQBwZG9mAnNydGMGYXBwX2lkDzU2NzA2NzM0MzM1MjQyNwABpwjt3",
+   "id": "mn-g4zqe4x3dra3-2027-01-22",
+   "zone": "Castel San Pietro",
+   "hour": 19,
+   "time": "19:30",
    "source": "WE/PLAN/S",
    "people": null
   },
